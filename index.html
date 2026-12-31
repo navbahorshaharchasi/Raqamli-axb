@@ -1,1075 +1,1199 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="uz">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#17212b">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Raqamli messenjer</title>
-<link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#17212b" />
+  <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
-      --bg: #0e1621; --side: #17212b; --hdr: #17212b; --card: #172c3b; --card2: #23303e;
-      --txt: #f5f7fa; --mut: #8d98a8; --line: rgba(255,255,255,.1); --accent: #5288c1;
-      --btn1: #2578b9; --btn2: #1d9bf0; --gold: #f59e0b; --ok: #22c55e; --danger: #ef4444; --video: #8b5cf6;
+      --bg: #0e1621;
+      --panel: #17212b;
+      --panel-2: #101923;
+      --bubble-me: #2b5278;
+      --bubble-peer: #182533;
+      --accent: #38bdf8;
+      --text: #e8eef5;
+      --muted: #8fa3b8;
+      --border: rgba(255, 255, 255, 0.09);
+      --danger: #ef4444;
+      --ok: #22c55e;
     }
-    * { box-sizing: border-box; font-family: Cambria, Georgia, "Times New Roman", serif; }
-    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt); overflow: hidden; }
-    button, input, select { font-family: inherit; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    .hidden { display: none !important; }
 
-    .auth-screen {
-      height: 100dvh; width: 100vw; display: grid; place-items: center; padding: 16px;
-      background: radial-gradient(circle at 15% 20%, rgba(29,155,240,.16), transparent 40%), radial-gradient(circle at 85% 80%, rgba(82,136,193,.18), transparent 42%), var(--bg);
+    /* Auth */
+    .auth-wrap {
+      min-height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: radial-gradient(circle at top, #1b2c3f, var(--bg) 65%);
     }
     .auth-card {
-      width: 100%; max-width: 400px; background: var(--side); border: 1px solid var(--line);
-      border-radius: 18px; padding: 24px 22px; box-shadow: 0 18px 48px rgba(0,0,0,.45);
+      width: min(410px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
+    .auth-brand { text-align: center; margin-bottom: 16px; }
     .auth-logo {
-      width: 58px; height: 58px; border-radius: 50%; margin: 0 auto 12px;
-      background: linear-gradient(135deg, var(--btn1), var(--btn2)); display: grid; place-items: center; font-size: 26px; font-weight: 700; color: #fff;
+      width: 56px; height: 56px; margin: 0 auto 10px;
+      border-radius: 50%; display: grid; place-items: center;
+      background: rgba(56, 189, 248, 0.16); font-size: 26px;
     }
-    .auth-card h2 { margin: 0; text-align: center; font-size: 22px; }
-    .auth-sub { text-align: center; color: var(--mut); font-size: 13px; margin: 6px 0 18px; }
-    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); padding: 4px; border-radius: 10px; margin-bottom: 14px; }
-    .auth-tab { border: none; background: transparent; color: var(--mut); padding: 8px; border-radius: 8px; cursor: pointer; font-weight: 700; }
-    .auth-tab.active { background: var(--card); color: var(--txt); }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 13px; color: var(--mut); margin-bottom: 5px; }
-    .field input, .field select { width: 100%; background: var(--bg); color: var(--txt); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; outline: none; }
-    .field input:focus, .field select:focus { border-color: var(--btn2); }
-    .phone-row { display: grid; grid-template-columns: 128px 1fr; gap: 8px; }
-    .phone-code-box {
-      display: flex; align-items: center; justify-content: center;
-      background: var(--card2); border: 1px solid var(--line); border-radius: 10px;
-      font-weight: 700; font-size: 14px; color: #dbeafe; padding: 0 8px;
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--panel-2); padding: 4px; border-radius: 12px; margin-bottom: 14px;
     }
-    .primary-btn { width: 100%; background: linear-gradient(135deg, var(--btn1), var(--btn2)); color: #fff; border: none; border-radius: 10px; padding: 11px 14px; font-weight: 700; cursor: pointer; }
-    .auth-err { color: #fca5a5; background: rgba(239,68,68,.14); border: 1px solid rgba(239,68,68,.35); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; margin-bottom: 10px; display: none; }
-    .auto-id-note { background: rgba(29,155,240,.12); border: 1px solid rgba(29,155,240,.3); color: #dbeafe; border-radius: 9px; padding: 8px 10px; font-size: 12.5px; margin-bottom: 12px; display: none; }
+    .tabs button {
+      border: 0; background: transparent; padding: 9px; border-radius: 9px; cursor: pointer;
+    }
+    .tabs button.active { background: var(--bubble-me); font-weight: 600; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .field input, .field select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--panel-2); outline: none;
+    }
+    .phone-row { display: grid; grid-template-columns: 92px 1fr; gap: 8px; }
+    .btn-primary {
+      width: 100%; border: 0; border-radius: 11px; padding: 11px;
+      background: #229ed9; color: #fff; font-weight: 600; cursor: pointer;
+    }
+    .auth-err { color: #fca5a5; font-size: 13px; min-height: 18px; margin-top: 8px; text-align: center; }
 
-    .lock-screen { position: fixed; inset: 0; z-index: 200; background: rgba(14,22,33,.96); display: none; place-items: center; padding: 16px; }
-    .lock-screen.open { display: grid; }
-    .lock-card { width: 100%; max-width: 340px; background: var(--side); border: 1px solid var(--line); border-radius: 16px; padding: 22px; text-align: center; }
+    /* App Layout */
+    .app { height: 100%; display: grid; grid-template-columns: 330px 1fr; }
+    .sidebar {
+      background: var(--panel); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0;
+    }
+    .top-bar {
+      display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sync-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: 0 0 auto;
+    }
+    .sync-dot.online { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .icon-btn {
+      border: 1px solid var(--border); background: var(--panel-2);
+      border-radius: 10px; padding: 7px 10px; cursor: pointer; font-size: 13px;
+    }
+    .search-box { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    .search-box input {
+      width: 100%; border: 1px solid var(--border); background: var(--panel-2);
+      border-radius: 10px; padding: 8px 11px; outline: none;
+    }
+    .folders {
+      display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+    }
+    .folder-btn {
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+      border-radius: 999px; padding: 5px 10px; font-size: 12px; white-space: nowrap; cursor: pointer;
+    }
+    .folder-btn.active { background: var(--bubble-me); color: #fff; border-color: transparent; }
+    .chat-list { flex: 1; overflow-y: auto; }
+    .chat-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.03);
+    }
+    .chat-item:hover, .chat-item.active { background: rgba(255,255,255,0.06); }
+    .avatar {
+      width: 44px; height: 44px; border-radius: 50%; background: #2b5278;
+      display: grid; place-items: center; font-weight: 700; flex: 0 0 auto; overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .chat-meta { min-width: 0; flex: 1; }
+    .chat-title { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .notify-stack { position: fixed; top: 14px; right: 14px; z-index: 120; display: flex; flex-direction: column; gap: 10px; width: min(340px, calc(100vw - 28px)); }
-    .notify-card { background: var(--side); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(0,0,0,.5); border-left: 4px solid var(--btn2); animation: slideIn .2s ease; }
-    .notify-card.audio { border-left-color: var(--ok); }
-    .notify-card.video { border-left-color: var(--video); }
-    .notify-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
-    .notify-body { font-size: 13px; color: var(--mut); }
-    .notify-actions { display: flex; gap: 8px; margin-top: 10px; }
-    @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-
-    .app { display: none; grid-template-columns: 380px 1fr; height: 100dvh; width: 100vw; }
-    .app.active { display: grid; }
-    .sidebar { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
-    .top-user { display: flex; align-items: center; gap: 6px; padding: 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-    .avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #2578b9, #60a5fa); display: grid; place-items: center; font-weight: 700; flex-shrink: 0; overflow: hidden; }
-    .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
-    .user-meta { flex: 1; min-width: 110px; }
-    .user-meta .name { font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .user-meta .sub { font-size: 11.5px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sync-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); margin-right: 4px; }
-    .sync-dot.online { background: var(--ok); }
-    .icon-btn { background: var(--card2); color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; cursor: pointer; font-size: 12.5px; white-space: nowrap; }
-    .icon-btn:hover { border-color: var(--btn2); }
-    .search-box { padding: 10px 12px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; }
-    .search-box input { flex: 1; background: var(--bg); color: var(--txt); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; outline: none; }
-    .filters { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); overflow-x: auto; }
-    .chip { background: transparent; color: var(--mut); border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; white-space: nowrap; }
-    .chip.active { background: var(--card); color: var(--txt); border-color: rgba(82,136,193,.45); }
-    .chip.admin-chip { color: var(--gold); border-color: rgba(245,158,11,.35); }
-    .chip.admin-chip.active { background: rgba(245,158,11,.16); color: #fde68a; border-color: var(--gold); }
-    .chat-list { flex: 1; overflow-y: auto; padding: 6px; }
-    .chat-item { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 4px; }
-    .chat-item:hover, .chat-item.active { background: var(--card); }
-    .chat-item .meta { flex: 1; min-width: 0; }
-    .chat-item .row1 { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 14px; }
-    .chat-item .row2 { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--mut); margin-top: 2px; }
-    .badge { background: var(--btn2); color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 11px; }
-    .grp-badge { background: rgba(139,92,246,.22); color: #ddd6fe; border: 1px solid rgba(139,92,246,.45); border-radius: 999px; padding: 1px 6px; font-size: 10.5px; margin-left: 5px; }
-    .prem-tag { color: var(--gold); font-size: 12px; margin-left: 4px; }
-    .empty-list { text-align: center; color: var(--mut); padding: 28px 14px; font-size: 13px; line-height: 1.5; }
-
-    .main { display: flex; flex-direction: column; min-height: 0; background: var(--bg); position: relative; }
-    .chat-hdr { height: 60px; background: var(--hdr); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; gap: 12px; }
-    .chat-hdr-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .peer-click { cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 8px; }
-    .peer-click:hover { background: rgba(255,255,255,.06); }
-    .call-actions { display: flex; gap: 8px; }
-    .call-btn { background: var(--card2); color: var(--txt); border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; cursor: pointer; font-size: 13px; }
-    .call-btn.video { background: var(--video); border-color: transparent; }
-
+    /* Chat Pane */
+    .chat-pane { display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
+    .chat-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
     .messages {
-      flex: 1; overflow-y: auto; padding: 16px;
-      display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+      flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px;
     }
-    .msg {
-      display: inline-block; width: fit-content; min-width: 110px; max-width: min(72%, 520px);
-      padding: 9px 13px; border-radius: 12px; background: var(--card2); line-height: 1.45;
-      overflow-wrap: anywhere; word-break: break-word;
+    .msg-row { display: flex; flex-direction: column; max-width: 78%; }
+    .msg-row.me { align-self: flex-end; align-items: flex-end; }
+    .msg-row.peer { align-self: flex-start; align-items: flex-start; }
+    .msg-bubble {
+      width: fit-content; max-width: 100%; padding: 9px 12px; border-radius: 14px;
+      background: var(--bubble-peer); border: 1px solid var(--border);
+      user-select: none; -webkit-user-select: none; touch-action: manipulation;
     }
-    .msg.me { align-self: flex-end; background: #2b5278; }
-    .msg .sender-lbl { font-size: 11.5px; font-weight: 700; color: #93c5fd; margin-bottom: 2px; }
-    .msg .meta-row { display: flex; justify-content: flex-end; align-items: center; gap: 5px; font-size: 11px; color: var(--mut); margin-top: 4px; white-space: nowrap; }
-    .ticks { font-size: 11px; letter-spacing: -2px; color: #cbd5e1; font-weight: 700; }
-    .ticks.read { color: #ef4444; }
-    .msg .msg-img { width: 260px; max-width: 100%; max-height: 240px; border-radius: 10px; display: block; object-fit: cover; }
-    .msg .msg-video { width: 260px; max-width: 100%; max-height: 220px; border-radius: 10px; display: block; background: #000; }
-    .msg .msg-card { width: 260px; max-width: 100%; background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
-    .msg-audio { width: 100%; margin-top: 4px; }
-    .msg-card a { color: #93c5fd; font-size: 12.5px; text-decoration: none; }
-    .msg-card a:hover { text-decoration: underline; }
+    .msg-row.me .msg-bubble { background: var(--bubble-me); }
+    .msg-bubble.selected { outline: 2px solid var(--accent); }
+    .msg-meta { font-size: 11px; color: var(--muted); margin-top: 3px; display: flex; gap: 6px; }
+    .rm-quote {
+      padding: 5px 8px; margin-bottom: 6px; border-left: 3px solid var(--accent);
+      background: rgba(0, 0, 0, 0.22); border-radius: 6px; font-size: 12px;
+    }
+    .rm-reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; font-size: 13px; }
+    .msg-media { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .msg-media img {
+      width: 88px; height: 88px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.2);
+    }
 
-    .quick-bar { display: flex; gap: 6px; padding: 8px 14px; border-top: 1px solid var(--line); background: var(--side); overflow-x: auto; }
-    .quick-btn { background: var(--card); color: var(--txt); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer; white-space: nowrap; }
-    .composer { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--hdr); position: relative; }
-    .composer input { flex: 1; background: var(--bg); color: var(--txt); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; outline: none; }
-    .send-btn { background: var(--btn2); color: #fff; border: none; border-radius: 10px; padding: 0 18px; cursor: pointer; font-weight: 700; }
-    .ok-btn { background: var(--ok); color: #fff; border: none; border-radius: 9px; padding: 7px 12px; cursor: pointer; font-weight: 700; }
-    .gold-btn { background: var(--gold); color: #111827; border: none; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-weight: 700; font-size: 12px; }
-    .danger-btn { background: var(--danger); color: #fff; border: none; border-radius: 9px; padding: 7px 12px; cursor: pointer; font-weight: 700; }
-    .placeholder { flex: 1; display: grid; place-items: center; color: var(--mut); text-align: center; padding: 24px; }
-
+    /* Bars & Composer */
+    .rm-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 14px; background: var(--panel-2); border-top: 1px solid var(--border); font-size: 13px;
+    }
+    .rm-bar button {
+      border: 0; border-radius: 8px; padding: 5px 10px; background: var(--bubble-me); color: #fff; cursor: pointer;
+    }
     .attach-menu {
-      position: absolute; bottom: 64px; left: 14px; z-index: 40;
-      width: 210px; background: var(--side); border: 1px solid var(--line);
-      border-radius: 12px; padding: 6px; box-shadow: 0 12px 30px rgba(0,0,0,.55);
-      display: none; flex-direction: column; gap: 2px;
+      display: none; gap: 6px; flex-wrap: wrap; padding: 8px 14px;
+      background: var(--panel); border-top: 1px solid var(--border);
     }
-    .attach-menu.open { display: flex; }
-    .attach-item {
-      display: flex; align-items: center; gap: 10px; width: 100%;
-      background: transparent; color: var(--txt); border: none; border-radius: 8px;
-      padding: 9px 10px; text-align: left; cursor: pointer; font-size: 13.5px;
+    .composer {
+      display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+      background: var(--panel); border-top: 1px solid var(--border);
     }
-    .attach-item:hover { background: var(--card); }
+    .composer input[type="text"] {
+      flex: 1; border: 1px solid var(--border); background: var(--panel-2);
+      border-radius: 12px; padding: 10px 12px; outline: none;
+    }
 
-    .admin-panel { padding: 16px; overflow-y: auto; display: none; flex-direction: column; gap: 12px; height: 100%; }
-    .admin-panel.active { display: flex; }
-    .admin-user-card { background: var(--side); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; }
-    .admin-user-info { display: flex; align-items: center; gap: 12px; min-width: 240px; flex: 1; }
-    .admin-meta { font-size: 12.5px; color: var(--mut); line-height: 1.45; }
-    .admin-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-    .pill-ban { background: rgba(239,68,68,.18); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); border-radius: 999px; padding: 2px 8px; font-size: 11px; }
-    .pill-prem { background: rgba(245,158,11,.18); color: #fde68a; border: 1px solid rgba(245,158,11,.45); border-radius: 999px; padding: 2px 8px; font-size: 11px; }
+    /* Action Sheet & Modals */
+    .rm-sheet {
+      position: fixed; z-index: 9999; min-width: 224px; padding: 8px; border-radius: 14px;
+      background: var(--panel); border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+    }
+    .rm-emojis {
+      display: flex; gap: 4px; padding-bottom: 8px; margin-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .rm-emojis button {
+      flex: 1; border: 0; background: transparent; font-size: 20px; padding: 4px; border-radius: 8px; cursor: pointer;
+    }
+    .rm-emojis button:hover { background: rgba(255,255,255,0.1); }
+    .rm-action {
+      width: 100%; border: 0; background: transparent; padding: 9px 10px;
+      border-radius: 8px; text-align: left; cursor: pointer; font-size: 14px;
+    }
+    .rm-action:hover { background: rgba(255,255,255,0.09); }
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 10000; display: none;
+      align-items: center; justify-content: center; background: rgba(0,0,0,0.65); padding: 14px;
+    }
+    .modal-card {
+      width: min(420px, 100%); background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; max-height: 85vh; overflow-y: auto;
+    }
+    .modal-card .field { margin-top: 10px; }
+    .lock-screen {
+      position: fixed; inset: 0; z-index: 11000; display: none;
+      align-items: center; justify-content: center; background: var(--bg);
+    }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.68); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
-    .modal-backdrop.open { display: flex; }
-    .modal { width: 100%; max-width: 490px; max-height: 92dvh; overflow-y: auto; background: var(--side); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
-    .modal h3 { margin: 0 0 12px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-    .section-box { background: rgba(14,22,33,.55); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
-    .section-box h4 { margin: 0 0 8px; font-size: 14px; color: #dbeafe; }
-    .photo-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .photo-thumb { width: 64px; height: 64px; border-radius: 50%; position: relative; overflow: hidden; border: 2px solid var(--accent); }
-    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-    .photo-thumb button { position: absolute; top: 0; right: 0; width: 20px; height: 20px; border: none; border-radius: 50%; background: rgba(239,68,68,.95); color: #fff; font-size: 11px; cursor: pointer; line-height: 1; }
-
-    .gallery-box { background: #070b10; border: 1px solid var(--line); border-radius: 14px; padding: 18px 12px 46px; display: grid; place-items: center; position: relative; margin-bottom: 12px; }
-    .gallery-round { width: 176px; height: 176px; border-radius: 50%; overflow: hidden; border: 3px solid var(--btn2); background: var(--card2); display: grid; place-items: center; }
-    .gallery-round img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: none; }
-    .gallery-nav { position: absolute; inset: auto 12px 10px 12px; display: flex; justify-content: space-between; align-items: center; }
-
-    .profile-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
-    .profile-row span:first-child { color: var(--mut); }
-    .member-chip { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); margin-bottom: 6px; font-size: 13px; }
-    .call-stage { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
-    .video-box { background: #070b10; border: 1px solid var(--line); border-radius: 12px; height: 190px; position: relative; overflow: hidden; display: grid; place-items: center; }
-    video { width: 100%; height: 100%; object-fit: cover; }
-    .pick-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 10px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); margin-bottom: 6px; cursor: pointer; }
-    .pick-item:hover { border-color: var(--btn2); }
     @media (max-width: 820px) {
-      .app.active { grid-template-columns: 1fr; }
-      .sidebar.hidden-mobile { display: none; }
-      .main.hidden-mobile { display: none; }
+      .app { grid-template-columns: 1fr; }
+      .sidebar.hide-mobile { display: none; }
+      .chat-pane.hide-mobile { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="notify-stack" id="notifyStack"></div>
-
-  <div class="lock-screen" id="lockScreen">
-    <div class="lock-card">
-      <div class="auth-logo" style="margin-bottom:10px;">🔒</div>
-      <h3 style="margin:0 0 6px;">Ilova qulflangan</h3>
-      <div style="font-size:13px;color:var(--mut);margin-bottom:14px;">4 xonali kirish parolini kiriting</div>
-      <div class="auth-err" id="lockErr"></div>
-      <form id="lockForm">
-        <div class="field"><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;font-size:20px;letter-spacing:8px;" required></div>
-        <button class="primary-btn" type="submit">Ochish</button>
-      </form>
-    </div>
-  </div>
-
-  <div class="auth-screen" id="authScreen">
+  <!-- AUTH -->
+  <div id="authView" class="auth-wrap">
     <div class="auth-card">
-      <div class="auth-logo">✈</div>
-      <h2>Raqamli messenjer</h2>
-      <div class="auth-sub">Davlat kodi, ID yoki telefon va PIN orqali kiring</div>
-      <div class="auth-tabs">
-        <button type="button" class="auth-tab active" data-mode="login">Kirish</button>
-        <button type="button" class="auth-tab" data-mode="register">Yangi ID</button>
+      <div class="auth-brand">
+        <div class="auth-logo">✈️</div>
+        <h2 style="margin:0;">Raqamli messenjer</h2>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Davlat kodi, ID yoki telefon va PIN orqali kiring</div>
       </div>
-      <div class="auth-err" id="authErr"></div>
-      <div class="auto-id-note" id="autoIdNote">Yangi 5 xonali ID tizim tomonidan avtomatik va takrorlanmas qilib beriladi.</div>
-      <form id="authForm">
-        <div class="field" id="regNameField" style="display:none;"><label>Ismingiz</label><input id="authName" type="text" placeholder="Ismingiz"></div>
-        <div class="field" id="regUserField" style="display:none;"><label>Foydalanuvchi nomi (@username — noyob)</label><input id="authUsername" type="text" placeholder="@username"></div>
-        <div class="field"><label>Davlat</label><select id="countrySelect"></select></div>
-        <div class="field" id="regPhoneField" style="display:none;">
-          <label id="regPhoneLabel">Telefon raqam (9 xonali)</label>
-          <div class="phone-row"><div class="phone-code-box" id="regCodeBox">+998</div><input id="authPhoneLocal" type="tel" inputmode="numeric" placeholder="901234567" maxlength="9"></div>
-        </div>
-        <div class="field" id="loginIdentifierField">
+      <div class="tabs">
+        <button id="tabLogin" class="active" type="button">Kirish</button>
+        <button id="tabRegister" type="button">Yangi ID</button>
+      </div>
+      <div class="field">
+        <label>Davlat</label>
+        <select id="authCountry"></select>
+      </div>
+      <div id="loginFields">
+        <div class="field">
           <label>Kirish usuli</label>
-          <select id="loginMethodSelect" style="margin-bottom:8px;">
+          <select id="loginMode">
             <option value="id">ID raqam orqali</option>
             <option value="phone">Telefon raqam orqali</option>
           </select>
-          <div id="loginIdBox"><input id="authIdInput" type="text" inputmode="numeric" placeholder="ID raqam (masalan: 77777)" required></div>
-          <div id="loginPhoneBox" style="display:none;"><div class="phone-row"><div class="phone-code-box" id="loginCodeBox">+998</div><div id="loginPhoneMount"></div></div></div>
         </div>
-        <div class="field"><label>Parol / PIN (5 xonali)</label><input id="authPin" type="password" inputmode="numeric" maxlength="5" placeholder="•••••" required></div>
-        <button class="primary-btn" type="submit" id="authSubmitBtn">Kirish</button>
-      </form>
+        <div id="loginIdField" class="field">
+          <label>ID raqam (masalan: 77777)</label>
+          <input id="loginId" type="text" placeholder="77777" />
+        </div>
+        <div id="loginPhoneField" class="field hidden">
+          <label>Telefon raqam</label>
+          <div class="phone-row">
+            <input id="loginDial" type="text" readonly />
+            <input id="loginPhone" type="tel" placeholder="901234567" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Parol / PIN (5 xonali)</label>
+          <input id="loginPin" type="password" maxlength="5" placeholder="•••••" />
+        </div>
+        <button id="btnLogin" class="btn-primary" type="button">Kirish</button>
+      </div>
+      <div id="registerFields" class="hidden">
+        <div class="field">
+          <label>Ism familiya</label>
+          <input id="regName" type="text" placeholder="Ismingiz" />
+        </div>
+        <div class="field">
+          <label>Noyob @username</label>
+          <input id="regUsername" type="text" placeholder="@username" />
+        </div>
+        <div class="field">
+          <label>Telefon raqam</label>
+          <div class="phone-row">
+            <input id="regDial" type="text" readonly />
+            <input id="regPhone" type="tel" placeholder="901234567" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Parol / PIN (5 xonali)</label>
+          <input id="regPin" type="password" maxlength="5" placeholder="12345" />
+        </div>
+        <button id="btnRegister" class="btn-primary" type="button">ID yaratish</button>
+      </div>
+      <div id="authError" class="auth-err"></div>
     </div>
   </div>
 
-  <div class="app" id="appShell">
-    <aside class="sidebar" id="sidebar">
-      <div class="top-user">
-        <div class="avatar" id="myAvatar">AU</div>
-        <div class="user-meta">
-          <div class="name" id="myName">Foydalanuvchi</div>
-          <div class="sub"><span class="sync-dot" id="syncDot"></span><span id="mySub">ID: —</span></div>
-        </div>
-        <button class="icon-btn" id="lockAppBtn" title="Ilovani qulflash" style="display:none;">🔒</button>
-        <button class="icon-btn" id="openSettingsBtn" title="Sozlamalar">⚙</button>
-        <button class="icon-btn" id="openAddContactBtn" title="Kontakt qo‘shish">+ Kontakt</button>
-        <button class="icon-btn" id="openCreateGroupBtn" title="Guruh yaratish">+ Guruh</button>
+  <!-- MAIN APP -->
+  <div id="appView" class="app hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="top-bar">
+        <span id="syncDot" class="sync-dot" title="Sinxronlash holati"></span>
+        <strong id="meLabel" style="flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></strong>
+        <button id="btnNewGroup" class="icon-btn" type="button">+ Guruh</button>
+        <button id="btnSettings" class="icon-btn" type="button">⚙️</button>
       </div>
-      <div class="search-box"><input id="searchInput" type="text" placeholder="ID, @username yoki kontakt qidirish"></div>
-      <div class="filters" id="filtersBar">
-        <button class="chip active" data-filter="all">Barchasi</button>
-        <button class="chip" data-filter="contacts">Kontaktlar</button>
-        <button class="chip" data-filter="unread">O‘qilmagan</button>
-        <button class="chip" data-filter="saved">Saqlangan</button>
-        <button class="chip admin-chip" data-filter="admin" id="adminFolderBtn" style="display:none;">ADMIN</button>
+      <div class="search-box">
+        <input id="searchInput" type="search" placeholder="ID, @username yoki chat qidirish..." />
       </div>
-      <div class="chat-list" id="chatList"></div>
+      <div id="folderBar" class="folders">
+        <button class="folder-btn active" data-folder="all" type="button">Barchasi</button>
+        <button class="folder-btn" data-folder="contacts" type="button">Kontaktlar</button>
+        <button class="folder-btn" data-folder="unread" type="button">O‘qilmagan</button>
+        <button class="folder-btn" data-folder="saved" type="button">Saqlangan</button>
+        <button id="adminFolderBtn" class="folder-btn hidden" data-folder="admin" type="button">ADMIN</button>
+      </div>
+      <div id="chatList" class="chat-list"></div>
     </aside>
 
-    <section class="main" id="mainPane">
-      <div class="placeholder" id="emptyState">
-        <div>
-          <div style="font-size:17px;font-weight:700;color:var(--txt);margin-bottom:6px;">Suhbatni tanlang, kontakt qo‘shing yoki guruh yarating</div>
-          <div id="syncHint">Lokal rejimda (boshqa qurilmaga borishi uchun FIREBASE_CONFIG kiriting).</div>
-        </div>
-      </div>
-
-      <div class="admin-panel" id="adminPanel">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-          <div>
-            <h3 style="margin:0;">ADMIN jildi — Foydalanuvchilar boshqaruvi</h3>
-            <div style="font-size:12.5px;color:var(--mut);">Profil rasmi, oxirgi faollik, bloklash, premium va ID o‘zgartirish</div>
-          </div>
-          <button class="icon-btn" type="button" id="refreshAdminBtn">Yangilash</button>
-        </div>
-        <div id="adminUsersList" style="display:flex;flex-direction:column;gap:10px;"></div>
-      </div>
-
-      <div id="activeChatPane" style="display:none;flex-direction:column;height:100%;">
-        <div class="chat-hdr">
-          <div class="chat-hdr-left">
-            <button class="icon-btn" id="backBtn">←</button>
-            <div class="peer-click" id="openPeerProfileBtn" title="Profilni ko‘rish">
-              <div class="avatar" id="peerAvatar">U</div>
-              <div>
-                <div id="peerName" style="font-weight:700;">—</div>
-                <div id="peerSub" style="font-size:12px;color:var(--mut);">—</div>
-              </div>
-            </div>
-          </div>
-          <div class="call-actions">
-            <button class="call-btn" id="voiceCallBtn">📞 Ovozli</button>
-            <button class="call-btn video" id="videoCallBtn">🎥 Video</button>
+    <main id="chatPane" class="chat-pane">
+      <div class="chat-header">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <button id="btnBack" class="icon-btn" type="button">←</button>
+          <div id="peerAvatar" class="avatar">RM</div>
+          <div style="min-width:0;">
+            <div id="peerTitle" class="chat-title">Chat tanlang</div>
+            <div id="peerSub" class="chat-sub">Global qidiruv orqali ID yoki @username kiriting</div>
           </div>
         </div>
-
-        <div class="messages" id="messages"></div>
-        <div class="quick-bar" id="quickBar"></div>
-
-        <div class="attach-menu" id="attachMenu">
-          <button type="button" class="attach-item" data-attach="photo">🖼 Rasm</button>
-          <button type="button" class="attach-item" data-attach="video">🎬 Video</button>
-          <button type="button" class="attach-item" data-attach="contact">👤 Kontakt</button>
-          <button type="button" class="attach-item" data-attach="location">📍 Lokatsiya</button>
-          <button type="button" class="attach-item" data-attach="audio">🎵 Musiqa</button>
-        </div>
-
-        <form class="composer" id="composerForm">
-          <button type="button" class="icon-btn" id="attachBtn" title="Biriktirish">📎</button>
-          <input id="msgInput" type="text" placeholder="Xabar yozing..." autocomplete="off">
-          <button class="send-btn" type="submit">Yuborish</button>
-        </form>
-      </div>
-    </section>
-  </div>
-
-  <!-- Guruh yaratish modali -->
-  <div class="modal-backdrop" id="createGroupModal">
-    <div class="modal">
-      <h3>Yangi guruh yaratish</h3>
-      <div class="auth-err" id="groupErr"></div>
-      <div class="field"><label>Guruh nomi</label><input id="groupNameInput" type="text" placeholder="Masalan: Kursdoshlar"></div>
-      <div class="field"><label>Guruh foydalanuvchi nomi (@username — ixtiyoriy, noyob)</label><input id="groupUsernameInput" type="text" placeholder="@kursdoshlar"></div>
-      <div class="section-box">
-        <h4>Boshlang‘ich a’zolar (kontaktlardan)</h4>
-        <div id="groupInitMembersList"></div>
-      </div>
-      <div class="modal-actions">
-        <button class="icon-btn" data-close="createGroupModal">Bekor qilish</button>
-        <button class="send-btn" id="createGroupBtn" style="padding:8px 16px;">Yaratish</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Guruh profili modali -->
-  <div class="modal-backdrop" id="groupProfileModal">
-    <div class="modal">
-      <h3>Guruh profili</h3>
-      <div class="auth-err" id="groupProfErr"></div>
-      <div class="field"><label>Guruh nomi</label><input id="grpProfName" type="text"></div>
-      <div class="field"><label>Guruh foydalanuvchi nomi (@username)</label><input id="grpProfUsername" type="text" placeholder="@guruh_nomi"></div>
-      <div class="modal-actions" style="justify-content:flex-start;margin-top:0;margin-bottom:12px;">
-        <button class="ok-btn" type="button" id="saveGroupMetaBtn">Profilni saqlash</button>
-      </div>
-
-      <div class="section-box">
-        <h4>Foydalanuvchi qo‘shish (ID yoki @username)</h4>
-        <div style="display:flex;gap:8px;">
-          <input id="addGroupMemberInput" type="text" placeholder="ID yoki @username" style="flex:1;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:8px 10px;">
-          <button class="send-btn" type="button" id="addGroupMemberBtn" style="padding:0 14px;">Qo‘shish</button>
+        <div style="display:flex;gap:6px;">
+          <button id="btnEditGroup" class="icon-btn hidden" type="button">Guruh</button>
+          <button id="btnSaveChat" class="icon-btn" type="button">★</button>
         </div>
       </div>
 
-      <div class="section-box">
-        <h4>A’zolar (<span id="grpMemberCount">0</span>)</h4>
-        <div id="grpMembersList"></div>
+      <div id="messages" class="messages"></div>
+
+      <div id="rmReplyBar" class="rm-bar">
+        <span id="rmReplyLabel"></span>
+        <button id="rmCancelReply" type="button">✕</button>
       </div>
-      <div class="modal-actions">
-        <button class="icon-btn" data-close="groupProfileModal">Yopish</button>
-      </div>
-    </div>
-  </div>
-
-  <input id="filePhotoInput" type="file" accept="image/*" style="display:none;">
-  <input id="fileVideoInput" type="file" accept="video/*" style="display:none;">
-  <input id="fileAudioInput" type="file" accept="audio/*" style="display:none;">
-
-  <div class="modal-backdrop" id="sendContactModal">
-    <div class="modal">
-      <h3>Kontakt yuborish</h3>
-      <div id="contactPickList"></div>
-      <div class="modal-actions"><button class="icon-btn" data-close="sendContactModal">Yopish</button></div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="locationModal">
-    <div class="modal">
-      <h3>Lokatsiya yuborish</h3>
-      <div class="field"><label>Joy nomi</label><input id="locTitle" type="text" placeholder="Masalan: Uy / Markaz"></div>
-      <div class="field"><label>Kenglik (Lat)</label><input id="locLat" type="text" placeholder="41.2995"></div>
-      <div class="field"><label>Uzunlik (Lng)</label><input id="locLng" type="text" placeholder="69.2401"></div>
-      <div class="modal-actions" style="justify-content:space-between;">
-        <button class="icon-btn" type="button" id="detectGpsBtn">📡 GPS aniqlash</button>
-        <div style="display:flex;gap:8px;">
-          <button class="icon-btn" data-close="locationModal">Bekor qilish</button>
-          <button class="send-btn" id="sendLocationBtn" style="padding:8px 16px;">Yuborish</button>
+      <div id="rmSelectBar" class="rm-bar">
+        <span id="rmSelectLabel">0 ta belgilandi</span>
+        <div style="display:flex;gap:6px;">
+          <button id="rmForwardSelected" type="button">Uzatish</button>
+          <button id="rmClearSelected" type="button">Bekor</button>
         </div>
       </div>
+      <div id="attachMenu" class="attach-menu">
+        <button class="icon-btn" data-attach="photo" type="button">🖼 Rasm(lar)</button>
+        <button class="icon-btn" data-attach="video" type="button">🎥 Video</button>
+        <button class="icon-btn" data-attach="audio" type="button">🎵 Audio</button>
+        <button class="icon-btn" data-attach="gps" type="button">📍 GPS</button>
+        <button class="icon-btn" data-attach="contact" type="button">👤 Kontakt</button>
+        <input id="filePicker" type="file" multiple class="hidden" />
+      </div>
+      <form id="composer" class="composer">
+        <button id="btnAttach" class="icon-btn" type="button">📎</button>
+        <input id="msgInput" type="text" placeholder="Xabar yozing..." autocomplete="off" />
+        <button class="btn-primary" style="width:auto;padding:10px 16px;" type="submit">Yuborish</button>
+      </form>
+    </main>
+  </div>
+
+  <!-- OWN MESSAGE ACTION SHEET -->
+  <div id="rmSheet" class="rm-sheet" style="display:none;">
+    <div id="rmEmojiRow" class="rm-emojis"></div>
+    <button type="button" class="rm-action" data-rm="reply">↩ Javob berish</button>
+    <button type="button" class="rm-action" data-rm="edit">✎ Tahrirlash</button>
+    <button type="button" class="rm-action" data-rm="forward">↪ Uzatish</button>
+    <button type="button" class="rm-action" data-rm="select">☑ Belgilash</button>
+  </div>
+
+  <!-- FORWARD MODAL -->
+  <div id="rmForwardModal" class="modal-bg">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Xabarni uzatish</strong>
+        <button id="rmCloseForward" class="icon-btn" type="button">✕</button>
+      </div>
+      <div id="rmForwardList" style="margin-top:10px;"></div>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="peerProfileModal">
-    <div class="modal">
-      <h3>Foydalanuvchi profili</h3>
-      <div class="gallery-box">
-        <div class="gallery-round">
-          <span id="peerGalleryEmpty" style="color:var(--mut);font-size:13px;">Rasm yo‘q</span>
-          <img id="peerGalleryImg" alt="">
-        </div>
-        <div class="gallery-nav" id="peerGalleryNav" style="display:none;">
-          <button class="icon-btn" type="button" id="prevPhotoBtn">◀</button>
-          <span id="peerPhotoCounter" style="background:rgba(0,0,0,.65);padding:2px 8px;border-radius:999px;font-size:12px;">1/1</span>
-          <button class="icon-btn" type="button" id="nextPhotoBtn">▶</button>
-        </div>
+  <!-- GROUP MODAL -->
+  <div id="groupModal" class="modal-bg">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong id="groupModalTitle">Yangi guruh</strong>
+        <button id="closeGroupModal" class="icon-btn" type="button">✕</button>
       </div>
-      <div class="profile-row"><span>ID raqam</span><b id="profId">—</b></div>
-      <div class="profile-row"><span>Asl ismi</span><b id="profName">—</b></div>
-      <div class="profile-row"><span>Foydalanuvchi nomi</span><b id="profUsername">—</b></div>
-      <div class="profile-row"><span>Oxirgi faolligi</span><b id="profLastActive">—</b></div>
-      <div class="profile-row" style="border-bottom:none;"><span>Ulangan telefon</span><b id="profPhone">—</b></div>
-      <div class="modal-actions"><button class="icon-btn" data-close="peerProfileModal">Yopish</button></div>
+      <div class="field"><label>Guruh nomi</label><input id="grpName" type="text" /></div>
+      <div class="field"><label>Noyob @username</label><input id="grpUsername" type="text" placeholder="@guruh_nomi" /></div>
+      <div class="field"><label>A’zolar ID (vergul bilan)</label><input id="grpMembers" type="text" placeholder="77777, 10002" /></div>
+      <button id="saveGroupBtn" class="btn-primary" style="margin-top:12px;" type="button">Saqlash</button>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="settingsModal">
-    <div class="modal">
-      <h3>Profil va Sozlamalar</h3>
-      <div class="auth-err" id="setErr"></div>
-      <div class="section-box"><h4>1) Profil rasmini tahrirlash (bir nechta)</h4><input id="photoFileInput" type="file" accept="image/*" multiple><div class="photo-grid" id="myPhotoGrid"></div></div>
-      <div class="section-box"><h4>2) Ismni tahrirlash</h4><div class="field" style="margin-bottom:0;"><input id="setName" type="text"></div></div>
-      <div class="section-box"><h4>3) Foydalanuvchi nomini tahrirlash (noyob)</h4><div class="field" style="margin-bottom:0;"><input id="setUsername" type="text"></div></div>
-      <div class="section-box"><h4>4) Parolni tahrirlash (5 xonali PIN)</h4><div class="field" style="margin-bottom:0;"><input id="setNewPin" type="password" inputmode="numeric" maxlength="5" placeholder="Yangi 5 xonali PIN"></div></div>
-      <div class="section-box"><h4>5) Kirishga parol qo‘yish (4 xonali)</h4><div class="field" style="margin-bottom:6px;"><input id="setLockPin" type="password" inputmode="numeric" maxlength="4" placeholder="4 xonali kirish paroli"></div><button class="icon-btn" type="button" id="removeLockPinBtn">Kirish parolini olib tashlash</button></div>
-      <div class="field"><label>Sizning ID raqamingiz</label><input id="setId" type="text" readonly></div>
-      <div class="field"><label>Telefon raqamni biriktirish</label><div class="phone-row"><select id="setCountrySelect"></select><input id="setPhoneLocal" type="tel" inputmode="numeric" placeholder="Raqam"></div></div>
-      <div class="modal-actions" style="justify-content:space-between;">
-        <button class="danger-btn" id="logoutBtn" type="button">Chiqish</button>
-        <div style="display:flex;gap:8px;"><button class="icon-btn" data-close="settingsModal">Bekor qilish</button><button class="send-btn" id="saveSettingsBtn" style="padding:8px 16px;">Saqlash</button></div>
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-bg">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Sozlamalar</strong>
+        <button id="closeSettingsModal" class="icon-btn" type="button">✕</button>
+      </div>
+      <div class="field"><label>1. Ism</label><input id="setName" type="text" /></div>
+      <div class="field"><label>2. Noyob @username</label><input id="setUsername" type="text" /></div>
+      <div class="field"><label>3. Avatar URL (ixtiyoriy)</label><input id="setAvatar" type="text" placeholder="https://..." /></div>
+      <div class="field"><label>4. 4 xonali PIN (qulflash)</label><input id="setPin4" type="password" maxlength="4" placeholder="1234" /></div>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button id="saveSettingsBtn" class="btn-primary" type="button">Saqlash</button>
+        <button id="lockNowBtn" class="icon-btn" type="button">5. Qulflash</button>
+        <button id="logoutBtn" class="icon-btn" style="border-color:var(--danger);color:#fca5a5;" type="button">Chiqish</button>
       </div>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="contactModal">
-    <div class="modal">
-      <h3>Yangi kontakt (ID yoki @username)</h3>
-      <div class="auth-err" id="contactErr"></div>
-      <div class="field"><label>ID raqam yoki @username</label><input id="contactLookup" type="text" placeholder="ID yoki @username"></div>
-      <div class="field"><label>Ko‘rinadigan ism (ixtiyoriy)</label><input id="contactLabel" type="text" placeholder="Ism"></div>
-      <div class="modal-actions"><button class="icon-btn" data-close="contactModal">Bekor qilish</button><button class="send-btn" id="saveContactBtn" style="padding:8px 16px;">Qo‘shish</button></div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="callModal">
-    <div class="modal" style="max-width:560px;">
-      <h3 id="callTitle">Qo‘ng‘iroq</h3>
-      <div id="callStatus" style="font-size:13px;color:var(--mut);">Ulanmoqda...</div>
-      <div class="call-stage">
-        <div class="video-box"><video id="localVideo" autoplay muted playsinline></video><span id="localAudioLabel" style="position:absolute;font-size:13px;color:var(--mut);">Siz</span></div>
-        <div class="video-box"><span id="remoteLabel" style="font-size:14px;color:var(--txt);">Suhbatdosh kutilmoqda...</span></div>
-      </div>
-      <div class="modal-actions" style="justify-content:space-between;">
-        <div style="display:flex;gap:8px;"><button class="icon-btn" id="toggleMuteBtn">🎙 Mikrofon yoqilgan</button><button class="icon-btn" id="toggleCamBtn">📷 Kamera yoqilgan</button></div>
-        <button class="danger-btn" id="hangupBtn">Yakunlash</button>
-      </div>
+  <!-- 4-DIGIT PIN LOCK -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="auth-card" style="text-align:center;">
+      <h3 style="margin-top:0;">Ilova qulflangan</h3>
+      <div class="field"><input id="unlockPinInput" type="password" maxlength="4" placeholder="4 xonali PIN" /></div>
+      <button id="unlockBtn" class="btn-primary" type="button">Ochish</button>
+      <div id="unlockErr" class="auth-err"></div>
     </div>
   </div>
 
   <script type="module">
-    const DB_KEY = 'raqamli_messenjer_db_v13', SESSION_KEY = 'raqamli_messenjer_session_v13', EVENT_KEY = 'raqamli_messenjer_event_v13';
+    const DB_KEY = 'raqamli_messenjer_db_v13';
+    const SESSION_KEY = 'raqamli_messenjer_session_v13';
+    const EVENT_KEY = 'raqamli_messenjer_event_v13';
     const ROOM_ID = 'global_v1';
-    const QUICK_TEMPLATES = ['Assalomu ALeykum!', 'Vaaleykum assalom!', 'Yaxshimisiz?', 'Raxmat!!!', 'Insha Alloh', 'Masha Alloh', 'Hop'];
+
     const COUNTRIES = [
-      { code: 'UZ', name: 'O‘zbekiston', dial: '+998', len: 9, placeholder: '901234567' },
+      { code: 'UZ', name: "O'zbekiston", dial: '+998', len: 9, placeholder: '901234567' },
       { code: 'RU', name: 'Rossiya', dial: '+7', len: 10, placeholder: '9123456789' },
       { code: 'GB', name: 'Angliya (UK)', dial: '+44', len: 10, placeholder: '7911123456' },
-      { code: 'US', name: 'AQSh / Kanada', dial: '+1', len: 10, placeholder: '2025550199' },
+      { code: 'US', name: 'AQSH / Kanada', dial: '+1', len: 10, placeholder: '2025550199' },
       { code: 'TR', name: 'Turkiya', dial: '+90', len: 10, placeholder: '5321234567' },
-      { code: 'KZ', name: 'Qozog‘iston', dial: '+7', len: 10, placeholder: '7011234567' },
+      { code: 'KZ', name: "Qozog'iston", dial: '+7', len: 10, placeholder: '7011234567' },
       { code: 'KR', name: 'Janubiy Koreya', dial: '+82', len: 10, placeholder: '1012345678' },
       { code: 'AE', name: 'BAA', dial: '+971', len: 9, placeholder: '501234567' },
       { code: 'DE', name: 'Germaniya', dial: '+49', len: 11, placeholder: '15123456789' }
     ];
-    const FIREBASE_CONFIG = { apiKey: '', databaseURL: '', projectId: '' };
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
-    let cloudSetDb = null, cloudPushEvent = null, cloudEnabled = false, lastHandledEventId = null;
-    let authMode = 'login', currentUserId = null, activeFilter = 'all', activeChatId = null, activeChatIsGroup = false;
-    let callStream = null, micMuted = false, camOff = false, audioCtx = null;
-    let peerPhotos = [], peerPhotoIndex = 0, inactivityTimer = null;
 
-    const authPhoneLocalLogin = document.createElement('input');
-    authPhoneLocalLogin.id = 'authPhoneLocalLogin'; authPhoneLocalLogin.type = 'tel'; authPhoneLocalLogin.inputMode = 'numeric';
-    document.getElementById('loginPhoneMount').appendChild(authPhoneLocalLogin);
+    const FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyDg8M868DOImpXaxNa_GXYiyIdEgzhgsPg',
+      databaseURL: 'https://chat-a33f9-default-rtdb.firebaseio.com',
+      projectId: 'chat-a33f9'
+    };
 
-    function getCountry(code) { return COUNTRIES.find(c => c.code === code) || COUNTRIES[0]; }
-    function isAdminUser(u) { return Boolean(u && (u.id === '77777' || u.isAdmin)); }
-    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
-    function initials(name) { return (name || 'U').trim().split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase() || '').join('') || 'U'; }
-    function nowLabel() { return new Date().toLocaleString([], { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
-    function normalizeUsername(raw) {
-      let s = String(raw || '').trim().toLowerCase().replace(/\s+/g, '_');
-      if (!s) return '';
-      if (!s.startsWith('@')) s = '@' + s;
-      return s;
-    }
-    function isUsernameTaken(db, uname, opts = {}) {
-      if (!uname) return false;
-      const uTaken = Object.values(db.users || {}).some(u => u.id !== opts.excludeUserId && (u.username || '').toLowerCase() === uname);
-      if (uTaken) return true;
-      return Object.values(db.groups || {}).some(g => g.id !== opts.excludeGroupId && (g.username || '').toLowerCase() === uname);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    function findUserByLookup(db, raw) {
-      const q = String(raw || '').trim().toLowerCase();
-      if (!q) return null;
-      if (db.users[q]) return db.users[q];
-      const withAt = q.startsWith('@') ? q : '@' + q;
-      return Object.values(db.users || {}).find(u =>
-        String(u.id).toLowerCase() === q ||
-        String(u.username || '').toLowerCase() === q ||
-        String(u.username || '').toLowerCase() === withAt
-      ) || null;
+    let cloudEnabled = false;
+    let cloudRef = null;
+    let currentUserId = null;
+    let activeChatId = null;
+    let activeFolder = 'all';
+    let editingGroupId = null;
+    let attachType = 'photo';
+    let inactivityTimer = null;
+
+    function defaultDb() {
+      return {
+        users: {
+          '77777': {
+            id: '77777',
+            name: 'Admin',
+            username: '@admin',
+            dial: '+998',
+            phone: '900000000',
+            pin: '20006',
+            lockPin4: '2000',
+            avatar: '',
+            isAdmin: true
+          }
+        },
+        groups: {},
+        chats: {},
+        contacts: ['77777']
+      };
     }
 
-    function searchGlobalEntities(db, query, currentUid) {
-      const q = String(query || '').trim().toLowerCase();
-      if (!q) return [];
-      const qNoAt = q.startsWith('@') ? q.slice(1) : q;
-      const results = [];
-
-      Object.values(db.users || {}).forEach(u => {
-        if (u.id === currentUid) return;
-        const uname = String(u.username || '').toLowerCase();
-        const unameNoAt = uname.startsWith('@') ? uname.slice(1) : uname;
-        const match =
-          String(u.id).toLowerCase().includes(q) ||
-          uname.includes(q) ||
-          unameNoAt.includes(qNoAt) ||
-          String(u.name || '').toLowerCase().includes(q);
-        if (match) {
-          results.push({
-            id: u.id,
-            isGroup: false,
-            name: u.name,
-            username: u.username || `@user_${u.id}`,
-            unread: 0,
-            saved: false,
-            lastText: `ID: ${u.id} • ${u.username || ''}`
-          });
-        }
-      });
-
-      Object.values(db.groups || {}).forEach(g => {
-        const uname = String(g.username || '').toLowerCase();
-        const unameNoAt = uname.startsWith('@') ? uname.slice(1) : uname;
-        const match =
-          String(g.id).toLowerCase().includes(q) ||
-          uname.includes(q) ||
-          unameNoAt.includes(qNoAt) ||
-          String(g.name || '').toLowerCase().includes(q);
-        if (match) {
-          results.push({
-            id: g.id,
-            isGroup: true,
-            name: g.name,
-            username: g.username || 'Guruh',
-            unread: 0,
-            saved: false,
-            lastText: `${g.username ? g.username + ' • ' : ''}${(g.members || []).length} a’zo`
-          });
-        }
-      });
-
-      return results;
-    }
-
-    function populateCountrySelects() {
-      const opts = COUNTRIES.map(c => `<option value="${c.code}">${c.name} (${c.dial} — ${c.len} raqam)</option>`).join('');
-      document.getElementById('countrySelect').innerHTML = opts;
-      document.getElementById('setCountrySelect').innerHTML = opts;
-      syncCountryPhoneInputs();
-    }
-    function bindDigitsOnly(input, c) { input.maxLength = c.len; input.placeholder = c.placeholder; input.value = input.value.replace(/\D/g, '').slice(0, c.len); }
-    function syncCountryPhoneInputs() {
-      const c = getCountry(document.getElementById('countrySelect').value);
-      document.getElementById('regCodeBox').textContent = c.dial; document.getElementById('loginCodeBox').textContent = c.dial;
-      document.getElementById('regPhoneLabel').textContent = `Telefon raqam (${c.len} xonali)`;
-      bindDigitsOnly(document.getElementById('authPhoneLocal'), c); bindDigitsOnly(authPhoneLocalLogin, c);
-    }
-    function parseStoredPhone(phoneStr) {
-      if (!phoneStr) return { country: COUNTRIES[0], local: '' };
-      const found = [...COUNTRIES].sort((a, b) => b.dial.length - a.dial.length).find(c => phoneStr.startsWith(c.dial));
-      return found ? { country: found, local: phoneStr.slice(found.dial.length).replace(/\D/g, '') } : { country: COUNTRIES[0], local: phoneStr.replace(/\D/g, '') };
-    }
+    let db = loadDb();
 
     function loadDb() {
-      try { const d = JSON.parse(localStorage.getItem(DB_KEY) || '{}'); return { users: d.users || {}, groups: d.groups || {} }; }
-      catch { return { users: {}, groups: {} }; }
-    }
-    function saveDb(db, pushCloud = true) { localStorage.setItem(DB_KEY, JSON.stringify(db)); if (pushCloud && cloudEnabled && cloudSetDb) cloudSetDb(db).catch(() => {}); }
-    function updateSyncUi() {
-      const dot = document.getElementById('syncDot'), hint = document.getElementById('syncHint');
-      if (dot) dot.classList.toggle('online', cloudEnabled);
-      if (hint) hint.textContent = cloudEnabled ? 'Onlayn rejim faol: xabarlar boshqa qurilmalarga ham boradi.' : 'Lokal rejimda (boshqa qurilmaga borishi uchun FIREBASE_CONFIG kiriting).';
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (!raw) return defaultDb();
+        const parsed = JSON.parse(raw);
+        return { ...defaultDb(), ...parsed, users: { ...defaultDb().users, ...(parsed.users || {}) } };
+      } catch {
+        return defaultDb();
+      }
     }
 
-    async function initCloudSync() {
-      if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.databaseURL) { updateSyncUi(); return; }
+    function saveDb(pushCloud = true) {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      localStorage.setItem(EVENT_KEY, JSON.stringify({ ts: Date.now(), by: currentUserId }));
+      if (pushCloud && cloudEnabled && cloudRef) {
+        cloudRef.set({ updatedAt: Date.now(), db }).catch(() => {});
+      }
+    }
+
+    async function initCloud() {
+      if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.databaseURL || !FIREBASE_CONFIG.projectId) {
+        setSyncStatus(false);
+        return;
+      }
       try {
-        const [{ initializeApp }, dbMod] = await Promise.all([
+        const [{ initializeApp }, { getDatabase, ref, set, onValue }] = await Promise.all([
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js')
         ]);
-        const app = initializeApp(FIREBASE_CONFIG), rtdb = dbMod.getDatabase(app);
-        const dbRef = dbMod.ref(rtdb, `rooms/${ROOM_ID}/db`), evRef = dbMod.ref(rtdb, `rooms/${ROOM_ID}/events`);
-        cloudSetDb = (dbObj) => dbMod.set(dbRef, dbObj);
-        cloudPushEvent = (evObj) => dbMod.set(dbMod.ref(rtdb, `rooms/${ROOM_ID}/events/${evObj.id}`), evObj);
-        cloudEnabled = true; updateSyncUi();
-        dbMod.onValue(dbRef, (snap) => { const r = snap.val(); if (!r?.users) return; localStorage.setItem(DB_KEY, JSON.stringify(r)); if (currentUserId) { renderChats(); if (activeFilter === 'admin') renderAdminPanel(); if (activeChatId) renderMessages(); } });
-        dbMod.onValue(evRef, (snap) => { const evs = snap.val(); if (!evs || !currentUserId) return; const latest = Object.values(evs).sort((a,b)=>(a.ts||0)-(b.ts||0)).pop(); if (!latest || latest.id === lastHandledEventId) return; lastHandledEventId = latest.id; if (latest.toId === currentUserId || (latest.groupId && loadDb().groups[latest.groupId]?.members?.includes(currentUserId) && latest.fromId !== currentUserId)) handleIncomingEvent(latest); });
-      } catch { cloudEnabled = false; updateSyncUi(); }
-    }
+        const app = initializeApp(FIREBASE_CONFIG);
+        const rtdb = getDatabase(app);
+        const pathRef = ref(rtdb, `rooms/${ROOM_ID}/state`);
+        cloudRef = { set: (val) => set(pathRef, val) };
+        cloudEnabled = true;
+        setSyncStatus(true);
 
-    function getAudioCtx() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); return audioCtx; }
-    function playTone(freq, duration, type = 'sine', delay = 0) {
-      try { const ctx = getAudioCtx(), osc = ctx.createOscillator(), gain = ctx.createGain(); osc.type = type; osc.frequency.value = freq; gain.gain.setValueAtTime(0.001, ctx.currentTime + delay); gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + delay + 0.02); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration); osc.connect(gain); gain.connect(ctx.destination); osc.start(ctx.currentTime + delay); osc.stop(ctx.currentTime + delay + duration + 0.02); } catch {}
-    }
-    function playNotificationSound(kind) {
-      if (kind === 'message') { playTone(660, 0.14, 'sine', 0); playTone(880, 0.18, 'sine', 0.12); }
-      else if (kind === 'audio') { playTone(440, 0.25, 'triangle', 0); playTone(554, 0.25, 'triangle', 0.28); }
-      else if (kind === 'video') { playTone(784, 0.2, 'sine', 0); playTone(988, 0.2, 'sine', 0.22); }
-    }
-    function showToast({ kind = 'message', title, body, actions = [], timeout = 6000 }) {
-      const stack = document.getElementById('notifyStack'), card = document.createElement('div');
-      card.className = `notify-card ${kind}`; card.innerHTML = `<div class="notify-title">${escapeHtml(title)}</div><div class="notify-body">${escapeHtml(body)}</div>`;
-      if (actions.length) { const row = document.createElement('div'); row.className = 'notify-actions'; actions.forEach(a => { const btn = document.createElement('button'); btn.className = a.cls || 'icon-btn'; btn.textContent = a.label; btn.onclick = () => { a.onClick(); card.remove(); }; row.appendChild(btn); }); card.appendChild(row); }
-      stack.appendChild(card); playNotificationSound(kind); if (timeout) setTimeout(() => card.remove(), timeout);
-    }
-    function emitEvent(payload) { const ev = { ...payload, id: `${Date.now()}_${Math.random().toString(36).slice(2,7)}`, ts: Date.now() }; localStorage.setItem(EVENT_KEY, JSON.stringify(ev)); if (cloudEnabled && cloudPushEvent) cloudPushEvent(ev).catch(() => {}); }
-
-    function handleIncomingEvent(ev) {
-      if (ev.type === 'message') {
-        renderChats();
-        const targetId = ev.groupId || ev.fromId;
-        if (activeChatId === targetId) { if (!ev.groupId) markMessagesReadByMe(ev.fromId); renderMessages(); }
-        showToast({ kind: 'message', title: ev.groupId ? `👥 ${ev.groupName} — ${ev.fromName}` : `💬 ${ev.fromName}`, body: ev.text, actions: [{ label: 'Ochish', cls: 'send-btn', onClick: () => openChat(targetId, Boolean(ev.groupId)) }] });
-      } else if (ev.type === 'read' && ev.toId === currentUserId) {
-        if (activeChatId === ev.fromId) renderMessages();
-      } else if (ev.type === 'call' && ev.toId === currentUserId) {
-        const isVideo = Boolean(ev.withVideo);
-        showToast({ kind: isVideo ? 'video' : 'audio', title: isVideo ? `🎥 Video aloqa — ${ev.fromName}` : `📞 Ovozli qo‘ng‘iroq — ${ev.fromName}`, body: `${ev.fromName} (${ev.fromUsername})`, timeout: 15000, actions: [{ label: 'Javob berish', cls: 'ok-btn', onClick: () => { openChat(ev.fromId, false); startCall(isVideo, true); } }, { label: 'Rad etish', cls: 'danger-btn', onClick: () => {} }] });
+        onValue(pathRef, (snap) => {
+          const val = snap.val();
+          if (!val || !val.db) return;
+          db = { ...defaultDb(), ...val.db, users: { ...defaultDb().users, ...(val.db.users || {}) } };
+          localStorage.setItem(DB_KEY, JSON.stringify(db));
+          renderAll();
+        });
+      } catch {
+        setSyncStatus(false);
       }
     }
-    window.addEventListener('storage', (e) => {
-      if (!currentUserId) return;
-      if (e.key === DB_KEY) { renderChats(); if (activeFilter === 'admin') renderAdminPanel(); if (activeChatId) renderMessages(); }
-      if (e.key === EVENT_KEY && e.newValue) {
-        try { const ev = JSON.parse(e.newValue); if (ev.id && ev.id !== lastHandledEventId) { lastHandledEventId = ev.id; if (ev.toId === currentUserId || (ev.groupId && loadDb().groups[ev.groupId]?.members?.includes(currentUserId) && ev.fromId !== currentUserId)) handleIncomingEvent(ev); } } catch {}
+
+    function setSyncStatus(ok) {
+      const dot = document.getElementById('syncDot');
+      dot.classList.toggle('online', ok);
+      dot.title = ok ? 'Firebase sinxronlangan' : 'Mahalliy rejim (FIREBASE_CONFIG kiritilmagan)';
+    }
+
+    function normUsername(u) {
+      const clean = (u || '').trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9_]/g, '');
+      return clean ? '@' + clean : '';
+    }
+
+    function isUsernameTaken(username, excludeType, excludeId) {
+      const target = normUsername(username);
+      if (!target) return true;
+      for (const [id, u] of Object.entries(db.users)) {
+        if (excludeType === 'user' && id === excludeId) continue;
+        if (normUsername(u.username) === target) return true;
       }
-    });
-
-    async function sha256(str) { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join(''); }
-    function generateUniqueId(db, prefix = '') { let id = ''; do { id = prefix + String(Math.floor(10000 + Math.random()*90000)); } while (db.users[id] || db.groups[id] || id === '77777'); return id; }
-    async function ensureAdminAccount() { const db = loadDb(); if (!db.users['77777']) { db.users['77777'] = { id:'77777', name:'ADMIN', username:'@admin', phone:'', isAdmin:true, banned:false, premium:true, pinHash:await sha256('77777:20006'), lockPin:'', photos:[], lastActive:nowLabel(), contacts:[], messages:{} }; saveDb(db, false); } }
-    function renderAvatar(el, u, fallback) { const p = u?.photos || []; el.innerHTML = p.length ? `<img src="${p[0]}" alt="">` : initials(fallback || u?.name || 'U'); }
-    function showAuthError(m) { const el = document.getElementById('authErr'); el.textContent = m; el.style.display = m ? 'block' : 'none'; }
-
-    // Guruh yaratish
-    document.getElementById('openCreateGroupBtn').onclick = () => {
-      const user = getCurrentUser(); if (!user) return;
-      document.getElementById('groupErr').style.display = 'none';
-      document.getElementById('groupNameInput').value = '';
-      document.getElementById('groupUsernameInput').value = '';
-      const wrap = document.getElementById('groupInitMembersList');
-      const contacts = user.contacts || [];
-      wrap.innerHTML = contacts.length ? '' : '<div style="font-size:12.5px;color:var(--mut);">Kontaktlar bo‘sh (keyin guruh profilidan qo‘shasiz).</div>';
-      contacts.forEach(c => {
-        const lbl = document.createElement('label');
-        lbl.className = 'member-chip';
-        lbl.innerHTML = `<span><input type="checkbox" value="${escapeHtml(c.id)}" style="margin-right:8px;"><b>${escapeHtml(c.name)}</b> <span style="color:var(--mut);">${escapeHtml(c.username)}</span></span><span style="color:var(--mut);font-size:11.5px;">ID: ${escapeHtml(c.id)}</span>`;
-        wrap.appendChild(lbl);
-      });
-      document.getElementById('createGroupModal').classList.add('open');
-    };
-
-    document.getElementById('createGroupBtn').onclick = () => {
-      const err = document.getElementById('groupErr'); err.style.display = 'none';
-      const name = document.getElementById('groupNameInput').value.trim();
-      if (!name) { err.textContent = 'Guruh nomini kiriting.'; err.style.display = 'block'; return; }
-      const rawU = document.getElementById('groupUsernameInput').value.trim();
-      const uname = rawU ? normalizeUsername(rawU) : '';
-      if (rawU && !/^@[a-z0-9_]{3,24}$/.test(uname)) { err.textContent = '@username faqat lotin harflari, raqam va _ (3–24 belgi) bo‘lsin.'; err.style.display = 'block'; return; }
-      const db = loadDb();
-      if (uname && isUsernameTaken(db, uname)) { err.textContent = 'Bu @username allaqachon band.'; err.style.display = 'block'; return; }
-      const checked = Array.from(document.querySelectorAll('#groupInitMembersList input:checked')).map(i => i.value);
-      const gid = generateUniqueId(db, 'G');
-      const members = Array.from(new Set([currentUserId, ...checked]));
-      db.groups[gid] = { id: gid, name, username: uname, ownerId: currentUserId, members, messages: [] };
-      saveDb(db);
-      document.getElementById('createGroupModal').classList.remove('open');
-      renderChats();
-      openChat(gid, true);
-    };
-
-    // Guruh profili
-    function openGroupProfileModal() {
-      const db = loadDb(), grp = db.groups[activeChatId]; if (!grp) return;
-      document.getElementById('groupProfErr').style.display = 'none';
-      document.getElementById('grpProfName').value = grp.name;
-      document.getElementById('grpProfUsername').value = grp.username || '';
-      document.getElementById('addGroupMemberInput').value = '';
-      renderGroupMembers(db, grp);
-      document.getElementById('groupProfileModal').classList.add('open');
-    }
-    function renderGroupMembers(db, grp) {
-      document.getElementById('grpMemberCount').textContent = String((grp.members || []).length);
-      const list = document.getElementById('grpMembersList'); list.innerHTML = '';
-      (grp.members || []).forEach(mid => {
-        const u = db.users[mid];
-        const row = document.createElement('div'); row.className = 'member-chip';
-        row.innerHTML = `<span><b>${escapeHtml(u?.name || mid)}</b> <span style="color:var(--mut);">${escapeHtml(u?.username || '')}</span></span><span style="color:var(--mut);font-size:11.5px;">ID: ${escapeHtml(mid)}${grp.ownerId===mid?' • Admin':''}</span>`;
-        list.appendChild(row);
-      });
-    }
-    document.getElementById('saveGroupMetaBtn').onclick = () => {
-      const err = document.getElementById('groupProfErr'); err.style.display = 'none';
-      const name = document.getElementById('grpProfName').value.trim();
-      if (!name) { err.textContent = 'Guruh nomi bo‘sh bo‘lmasin.'; err.style.display = 'block'; return; }
-      const rawU = document.getElementById('grpProfUsername').value.trim();
-      const uname = rawU ? normalizeUsername(rawU) : '';
-      if (rawU && !/^@[a-z0-9_]{3,24}$/.test(uname)) { err.textContent = '@username 3–24 belgi (a-z, 0-9, _) bo‘lsin.'; err.style.display = 'block'; return; }
-      const db = loadDb(), grp = db.groups[activeChatId]; if (!grp) return;
-      if (uname && isUsernameTaken(db, uname, { excludeGroupId: grp.id })) { err.textContent = 'Bu @username boshqa foydalanuvchi yoki guruhga tegishli.'; err.style.display = 'block'; return; }
-      grp.name = name; grp.username = uname; saveDb(db);
-      renderChats(); openChat(grp.id, true);
-      showToast({ kind: 'message', title: 'Guruh profili', body: 'Saqlandi.' });
-    };
-    document.getElementById('addGroupMemberBtn').onclick = () => {
-      const err = document.getElementById('groupProfErr'); err.style.display = 'none';
-      const raw = document.getElementById('addGroupMemberInput').value.trim(); if (!raw) return;
-      const db = loadDb(), grp = db.groups[activeChatId]; if (!grp) return;
-      const found = findUserByLookup(db, raw);
-      if (!found) { err.textContent = 'Bunday ID yoki @username topilmadi.'; err.style.display = 'block'; return; }
-      grp.members = grp.members || [];
-      if (grp.members.includes(found.id)) { err.textContent = 'Bu foydalanuvchi allaqachon guruhda.'; err.style.display = 'block'; return; }
-      grp.members.push(found.id);
-      saveDb(db);
-      document.getElementById('addGroupMemberInput').value = '';
-      renderGroupMembers(db, grp); renderChats();
-    };
-
-    // Biriktirma menyusi
-    const attachMenu = document.getElementById('attachMenu');
-    document.getElementById('attachBtn').onclick = (e) => { e.stopPropagation(); attachMenu.classList.toggle('open'); };
-    document.addEventListener('click', () => attachMenu.classList.remove('open'));
-
-    function sendPayloadMessage(payload) {
-      if (!activeChatId) return;
-      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const db = loadDb(), sender = db.users[currentUserId]; if (!sender) return;
-
-      if (activeChatIsGroup) {
-        const grp = db.groups[activeChatId]; if (!grp) return;
-        grp.messages = grp.messages || [];
-        grp.messages.push({ ...payload, senderId: sender.id, senderName: sender.name, time });
-        saveDb(db);
-        emitEvent({ type: 'message', groupId: grp.id, groupName: grp.name, fromId: sender.id, fromName: sender.name, fromUsername: sender.username, text: payload.previewText || 'Biriktirma' });
-        renderMessages(); renderChats(); return;
+      for (const [id, g] of Object.entries(db.groups)) {
+        if (excludeType === 'group' && id === excludeId) continue;
+        if (normUsername(g.username) === target) return true;
       }
-
-      const msgObj = { ...payload, fromMe: true, read: false, time };
-      const peerMsgObj = { ...payload, fromMe: false, read: false, time };
-      sender.lastActive = nowLabel();
-      sender.messages[activeChatId] = sender.messages[activeChatId] || [];
-      sender.messages[activeChatId].push(msgObj);
-      const peer = db.users[activeChatId];
-      if (peer) {
-        peer.contacts = peer.contacts || [];
-        let pc = peer.contacts.find(c => c.id === sender.id);
-        if (!pc) { pc = { id: sender.id, username: sender.username, name: sender.name, unread: 0, saved: false }; peer.contacts.unshift(pc); }
-        pc.unread = (pc.unread || 0) + 1;
-        peer.messages = peer.messages || {}; peer.messages[sender.id] = peer.messages[sender.id] || [];
-        peer.messages[sender.id].push(peerMsgObj);
-      }
-      saveDb(db);
-      emitEvent({ type: 'message', fromId: sender.id, fromName: sender.name, fromUsername: sender.username, toId: activeChatId, text: payload.previewText || 'Biriktirma' });
-      renderMessages(); renderChats();
+      return false;
     }
 
-    function readFileDataUrl(file, cb) { if (!file) return; const r = new FileReader(); r.onload = () => cb(r.result); r.readAsDataURL(file); }
-    document.querySelectorAll('.attach-item').forEach(item => {
-      item.onclick = (e) => {
-        e.stopPropagation(); attachMenu.classList.remove('open');
-        const kind = item.dataset.attach;
-        if (kind === 'photo') document.getElementById('filePhotoInput').click();
-        else if (kind === 'video') document.getElementById('fileVideoInput').click();
-        else if (kind === 'audio') document.getElementById('fileAudioInput').click();
-        else if (kind === 'contact') openContactPickerModal();
-        else if (kind === 'location') { ['locTitle','locLat','locLng'].forEach(id=>document.getElementById(id).value=''); document.getElementById('locationModal').classList.add('open'); }
-      };
-    });
-    document.getElementById('filePhotoInput').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; readFileDataUrl(f, (src) => sendPayloadMessage({ kind: 'photo', media: src, name: f.name, previewText: '🖼 Rasm' })); e.target.value = ''; };
-    document.getElementById('fileVideoInput').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; readFileDataUrl(f, (src) => sendPayloadMessage({ kind: 'video', media: src, name: f.name, previewText: '🎬 Video' })); e.target.value = ''; };
-    document.getElementById('fileAudioInput').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; readFileDataUrl(f, (src) => sendPayloadMessage({ kind: 'audio', media: src, name: f.name, previewText: `🎵 ${f.name}` })); e.target.value = ''; };
-
-    function openContactPickerModal() {
-      const user = getCurrentUser(), list = document.getElementById('contactPickList');
-      const contacts = (user?.contacts || []).filter(c => c.id !== activeChatId);
-      list.innerHTML = contacts.length ? '' : '<div style="color:var(--mut);font-size:13px;">Yuborish uchun boshqa kontakt topilmadi.</div>';
-      contacts.forEach(c => {
-        const row = document.createElement('div'); row.className = 'pick-item';
-        row.innerHTML = `<div><b>${escapeHtml(c.name)}</b><div style="font-size:12px;color:var(--mut);">ID: ${escapeHtml(c.id)} • ${escapeHtml(c.username)}</div></div><span class="badge">Yuborish</span>`;
-        row.onclick = () => { sendPayloadMessage({ kind: 'contact', contactId: c.id, contactName: c.name, contactUsername: c.username, previewText: `👤 Kontakt: ${c.name}` }); document.getElementById('sendContactModal').classList.remove('open'); };
-        list.appendChild(row);
-      });
-      document.getElementById('sendContactModal').classList.add('open');
+    function getCountry(code) {
+      return COUNTRIES.find((c) => c.code === code) || COUNTRIES[0];
     }
 
-    document.getElementById('detectGpsBtn').onclick = () => { if (!navigator.geolocation) return alert('GPS qo‘llab-quvvatlanmaydi.'); navigator.geolocation.getCurrentPosition((pos) => { document.getElementById('locLat').value = pos.coords.latitude.toFixed(6); document.getElementById('locLng').value = pos.coords.longitude.toFixed(6); }, () => alert('GPS ruxsati berilmadi.')); };
-    document.getElementById('sendLocationBtn').onclick = () => { const lat = document.getElementById('locLat').value.trim(), lng = document.getElementById('locLng').value.trim(), title = document.getElementById('locTitle').value.trim() || 'Lokatsiya'; if (!lat || !lng) return alert('Koordinatalarni kiriting.'); sendPayloadMessage({ kind: 'location', title, lat, lng, previewText: `📍 ${title}` }); document.getElementById('locationModal').classList.remove('open'); };
-
-    function renderMessageBody(m) {
-      if (m.kind === 'photo') return `<img class="msg-img" src="${m.media}" alt="">`;
-      if (m.kind === 'video') return `<video class="msg-video" src="${m.media}" controls playsinline></video>`;
-      if (m.kind === 'audio') return `<div class="msg-card"><b>🎵 ${escapeHtml(m.name || 'Musiqa')}</b><audio class="msg-audio" src="${m.media}" controls></audio></div>`;
-      if (m.kind === 'contact') return `<div class="msg-card"><b>👤 ${escapeHtml(m.contactName)}</b><div style="font-size:12px;color:var(--mut);">ID: ${escapeHtml(m.contactId)} • ${escapeHtml(m.contactUsername)}</div></div>`;
-      if (m.kind === 'location') { const url = `https://maps.google.com/?q=${encodeURIComponent(m.lat)},${encodeURIComponent(m.lng)}`; return `<div class="msg-card"><b>📍 ${escapeHtml(m.title)}</b><div style="font-size:12px;color:var(--mut);">${escapeHtml(m.lat)}, ${escapeHtml(m.lng)}</div><a href="${url}" target="_blank" rel="noopener">Xaritada ochish ↗</a></div>`; }
-      return `<div>${escapeHtml(m.text || '')}</div>`;
+    function validatePhone(country, digits) {
+      const only = (digits || '').replace(/\D/g, '');
+      return only.length === country.len ? only : null;
     }
 
-    document.getElementById('composerForm').onsubmit = (e) => { e.preventDefault(); if (!activeChatId) return; const inp = document.getElementById('msgInput'), text = inp.value.trim(); if (!text) return; sendPayloadMessage({ kind: 'text', text, previewText: text }); inp.value = ''; };
+    /* Own-message action sheet module */
+    const RaqamliMsgTools = (() => {
+      const EMOJIS = ['❤️', '👍', '🔥', '😂', '😮', '😢'];
+      let adapter = null;
+      let timer = null;
+      let activeMsg = null;
+      let replyTarget = null;
+      let editTargetId = null;
+      let forwardIds = [];
+      const selectedIds = new Set();
 
-    function resetInactivityTimer() { clearTimeout(inactivityTimer); const u = getCurrentUser(); if (!currentUserId || !u?.lockPin) return; inactivityTimer = setTimeout(lockApp, 60000); }
-    function lockApp() { const u = getCurrentUser(); if (!u?.lockPin) return; document.getElementById('lockPinInput').value = ''; document.getElementById('lockErr').style.display = 'none'; document.getElementById('lockScreen').classList.add('open'); }
-    ['click','keydown','mousemove','touchstart'].forEach(evt => document.addEventListener(evt, () => { if (currentUserId && !document.getElementById('lockScreen').classList.contains('open')) resetInactivityTimer(); }));
-    document.getElementById('lockAppBtn').onclick = lockApp;
-    document.getElementById('lockForm').onsubmit = (e) => { e.preventDefault(); const u = getCurrentUser(), en = document.getElementById('lockPinInput').value.trim(), err = document.getElementById('lockErr'); if (u && en === u.lockPin) { document.getElementById('lockScreen').classList.remove('open'); resetInactivityTimer(); } else { err.textContent = '4 xonali kirish paroli noto‘g‘ri.'; err.style.display = 'block'; } };
-    document.getElementById('loginMethodSelect').onchange = (e) => { const p = e.target.value === 'phone'; document.getElementById('loginIdBox').style.display = p ? 'none' : 'block'; document.getElementById('loginPhoneBox').style.display = p ? 'block' : 'none'; document.getElementById('authIdInput').required = !p; authPhoneLocalLogin.required = p; syncCountryPhoneInputs(); };
-    document.getElementById('countrySelect').onchange = syncCountryPhoneInputs;
-    ['authPhoneLocal','authPhoneLocalLogin'].forEach(id => document.getElementById(id).addEventListener('input', () => bindDigitsOnly(document.getElementById(id), getCountry(document.getElementById('countrySelect').value))));
-    document.getElementById('setCountrySelect').onchange = () => bindDigitsOnly(document.getElementById('setPhoneLocal'), getCountry(document.getElementById('setCountrySelect').value));
-    document.getElementById('setPhoneLocal').addEventListener('input', () => bindDigitsOnly(document.getElementById('setPhoneLocal'), getCountry(document.getElementById('setCountrySelect').value)));
+      function init(opts) {
+        adapter = opts;
+        const row = document.getElementById('rmEmojiRow');
+        row.innerHTML = '';
+        EMOJIS.forEach((em) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = em;
+          b.onclick = () => {
+            if (!activeMsg) return;
+            toggleReaction(activeMsg.id, em);
+            hideSheet();
+          };
+          row.appendChild(b);
+        });
 
-    document.querySelectorAll('.auth-tab').forEach(tab => {
-      tab.onclick = () => {
-        authMode = tab.dataset.mode; document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t === tab));
-        const isReg = authMode === 'register';
-        ['regNameField','regUserField','regPhoneField','autoIdNote'].forEach(id => document.getElementById(id).style.display = isReg ? 'block' : 'none');
-        document.getElementById('loginIdentifierField').style.display = isReg ? 'none' : 'block';
-        const isPhone = document.getElementById('loginMethodSelect').value === 'phone';
-        document.getElementById('authIdInput').required = !isReg && !isPhone; authPhoneLocalLogin.required = !isReg && isPhone;
-        document.getElementById('authSubmitBtn').textContent = isReg ? 'Yaratish va kirish' : 'Kirish'; showAuthError(''); syncCountryPhoneInputs();
-      };
-    });
-
-    document.getElementById('authForm').onsubmit = async (e) => {
-      e.preventDefault(); showAuthError(''); await ensureAdminAccount();
-      const pin = document.getElementById('authPin').value.trim(); if (!/^\d{5}$/.test(pin)) return showAuthError('PIN 5 xonali bo‘lsin.');
-      const db = loadDb(), country = getCountry(document.getElementById('countrySelect').value);
-      if (authMode === 'register') {
-        const rawU = document.getElementById('authUsername').value.trim();
-        const uname = rawU ? normalizeUsername(rawU) : '';
-        if (rawU && !/^@[a-z0-9_]{3,24}$/.test(uname)) return showAuthError('@username 3–24 belgi (a-z, 0-9, _) bo‘lsin.');
-        if (uname && isUsernameTaken(db, uname)) return showAuthError('Bu @username allaqachon band. Boshqa nom tanlang.');
-        const localPhone = document.getElementById('authPhoneLocal').value.replace(/\D/g,'');
-        let fullPhone = '';
-        if (localPhone) { if (localPhone.length !== country.len) return showAuthError(`${country.name} uchun ${country.len} xonali raqam kiriting.`); fullPhone = `${country.dial}${localPhone}`; }
-        const id = generateUniqueId(db), name = document.getElementById('authName').value.trim() || `User ${id}`;
-        const finalUname = uname || `@user_${id}`;
-        db.users[id] = { id, name, username: finalUname, phone: fullPhone, pinHash: await sha256(`${id}:${pin}`), lockPin:'', photos:[], banned:false, premium:false, lastActive:nowLabel(), contacts:[], messages:{} };
-        saveDb(db); currentUserId = id; alert(`Yangi ID: ${id}\nUsername: ${finalUname}`);
-      } else {
-        const method = document.getElementById('loginMethodSelect').value; let matched = null;
-        if (method === 'phone') {
-          const localPhone = authPhoneLocalLogin.value.replace(/\D/g,'');
-          if (localPhone.length !== country.len) return showAuthError(`${country.name} uchun ${country.len} xonali raqam kiriting.`);
-          const fullPhone = `${country.dial}${localPhone}`;
-          for (const u of Object.values(db.users).filter(x => x.phone === fullPhone)) { if (u.pinHash === await sha256(`${u.id}:${pin}`)) { matched = u; break; } }
-          if (!matched) return showAuthError('Mos ID topilmadi.');
-        } else {
-          const u = db.users[document.getElementById('authIdInput').value.trim()];
-          if (!u) return showAuthError('ID topilmadi.');
-          if (u.pinHash !== await sha256(`${u.id}:${pin}`)) return showAuthError('PIN noto‘g‘ri.');
-          matched = u;
-        }
-        if (matched.banned) return showAuthError('Akkaunt bloklangan.');
-        matched.lastActive = nowLabel(); saveDb(db); currentUserId = matched.id;
-      }
-      localStorage.setItem(SESSION_KEY, currentUserId); enterApp();
-    };
-
-    function getCurrentUser() { return loadDb().users[currentUserId] || null; }
-    function updateCurrentUser(fn) { const db = loadDb(), u = db.users[currentUserId]; if (!u) return; u.lastActive = nowLabel(); fn(u, db); saveDb(db); }
-    function enterApp() {
-      const u = getCurrentUser(); if (!u) return;
-      document.getElementById('authScreen').style.display = 'none'; document.getElementById('appShell').classList.add('active');
-      renderAvatar(document.getElementById('myAvatar'), u);
-      document.getElementById('myName').innerHTML = `${escapeHtml(u.name)}${u.premium?'<span class="prem-tag">★</span>':''}`;
-      document.getElementById('mySub').textContent = `ID: ${u.id} • ${u.username}${u.phone?' • '+u.phone:''}`;
-      document.getElementById('lockAppBtn').style.display = u.lockPin ? 'inline-block' : 'none';
-      document.getElementById('adminFolderBtn').style.display = isAdminUser(u) ? 'inline-block' : 'none';
-      updateSyncUi(); activeFilter = 'all'; activeChatId = null; activeChatIsGroup = false;
-      document.querySelectorAll('#filtersBar .chip').forEach(c => c.classList.toggle('active', c.dataset.filter === 'all'));
-      document.getElementById('activeChatPane').style.display = 'none'; document.getElementById('adminPanel').classList.remove('active'); document.getElementById('emptyState').style.display = 'grid';
-      const bar = document.getElementById('quickBar'); bar.innerHTML = QUICK_TEMPLATES.map(t=>`<button type="button" class="quick-btn">${escapeHtml(t)}</button>`).join('');
-      bar.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{const inp=document.getElementById('msgInput');inp.value=QUICK_TEMPLATES[i];inp.focus();});
-      renderChats(); resetInactivityTimer();
-    }
-    document.getElementById('logoutBtn').onclick = () => { stopCall(); clearTimeout(inactivityTimer); ['settingsModal','lockScreen'].forEach(id=>document.getElementById(id).classList.remove('open')); currentUserId=null; localStorage.removeItem(SESSION_KEY); document.getElementById('appShell').classList.remove('active'); document.getElementById('authScreen').style.display='grid'; };
-
-    function renderChats() {
-      const db = loadDb(), u = db.users[currentUserId]; if (!u) return;
-      const q = document.getElementById('searchInput').value.trim().toLowerCase(), list = document.getElementById('chatList');
-      const entries = [];
-
-      Object.values(db.groups || {}).filter(g => (g.members || []).includes(currentUserId)).forEach(g => {
-        const last = g.messages?.[g.messages.length - 1];
-        entries.push({ id: g.id, isGroup: true, name: g.name, username: g.username || 'Guruh', unread: 0, saved: false, lastText: last ? `${last.senderName}: ${last.previewText || last.text}` : `${(g.members||[]).length} a’zo` });
-      });
-
-      const byId = new Map();
-      (u.contacts || []).forEach(c => { if (!byId.has(c.id)) byId.set(c.id, c); });
-      Object.keys(u.messages || {}).forEach(peerId => {
-        if (!byId.has(peerId)) { const po = db.users[peerId]; byId.set(peerId, { id: peerId, name: po?.name || `ID ${peerId}`, username: po?.username || `@user_${peerId}`, unread: 0, saved: false }); }
-      });
-      byId.forEach(c => {
-        const msgs = u.messages?.[c.id] || [], last = msgs[msgs.length - 1];
-        entries.push({ id: c.id, isGroup: false, name: c.name, username: c.username, unread: c.unread || 0, saved: Boolean(c.saved), lastText: last ? (last.previewText || last.text) : `ID: ${c.id}` });
-      });
-
-      const items = entries.filter(c => {
-        if (activeFilter === 'contacts' && c.isGroup) return false;
-        if (activeFilter === 'unread' && !(c.unread > 0)) return false;
-        if (activeFilter === 'saved' && !c.saved) return false;
-        if (!q) return true;
-        return `${c.name} ${c.id} ${c.username} ${c.lastText}`.toLowerCase().includes(q);
-      });
-
-      const localIds = new Set(items.map(x => `${x.isGroup ? 'g' : 'u'}_${x.id}`));
-      const globalHits = q
-        ? searchGlobalEntities(db, q, currentUserId).filter(g => !localIds.has(`${g.isGroup ? 'g' : 'u'}_${g.id}`))
-        : [];
-
-      list.innerHTML = (items.length || globalHits.length) ? '' : '<div class="empty-list">Chatlar yo‘q.</div>';
-
-      const renderRow = (c, isGlobal = false) => {
-        const po = c.isGroup ? null : db.users[c.id];
-        const el = document.createElement('div'); el.className='chat-item'+(c.id===activeChatId?' active':'');
-        el.innerHTML=`<div class="avatar" id="av_${c.id}">${c.isGroup?'👥':initials(c.name)}</div><div class="meta"><div class="row1"><span>${escapeHtml(c.name)}${c.isGroup?'<span class="grp-badge">Guruh</span>':(po?.premium?'<span class="prem-tag">★</span>':'')}</span>${isGlobal?'<span class="badge">Topildi</span>':(c.unread?`<span class="badge">${c.unread}</span>`:'')}</div><div class="row2"><span>${escapeHtml(c.lastText)}</span></div></div>`;
-        el.onclick = () => {
-          if (!c.isGroup && isGlobal) {
-            updateCurrentUser(user => {
-              if (!user.contacts.some(x => x.id === c.id)) {
-                user.contacts.unshift({ id: c.id, username: c.username, name: c.name, unread: 0, saved: false });
-              }
-            });
-          }
-          openChat(c.id, c.isGroup);
+        document.getElementById('rmSheet').onclick = (e) => {
+          const act = e.target.closest('[data-rm]')?.dataset.rm;
+          if (!act || !activeMsg) return;
+          if (act === 'reply') startReply(activeMsg);
+          if (act === 'edit') startEdit(activeMsg);
+          if (act === 'forward') openForward([activeMsg.id]);
+          if (act === 'select') toggleSelect(activeMsg.id);
+          hideSheet();
         };
-        list.appendChild(el);
-        if (!c.isGroup) renderAvatar(el.querySelector(`#av_${c.id}`), po, c.name);
-      };
 
-      items.forEach(c => renderRow(c, false));
-      if (globalHits.length) {
-        const hdr = document.createElement('div');
-        hdr.style.cssText = 'padding:8px 10px 4px;font-size:11.5px;color:var(--mut);font-weight:700;';
-        hdr.textContent = 'Global qidiruv (ID / @username)';
-        list.appendChild(hdr);
-        globalHits.forEach(c => renderRow(c, true));
+        document.getElementById('rmCancelReply').onclick = clearReply;
+        document.getElementById('rmClearSelected').onclick = clearSelection;
+        document.getElementById('rmForwardSelected').onclick = () => {
+          if (selectedIds.size) openForward([...selectedIds]);
+        };
+        document.getElementById('rmCloseForward').onclick = closeForward;
+
+        document.addEventListener('click', (e) => {
+          const sheet = document.getElementById('rmSheet');
+          if (sheet.style.display === 'block' && !sheet.contains(e.target) && !e.target.closest('.msg-bubble')) {
+            hideSheet();
+          }
+        });
       }
+
+      function bindBubble(el, msg) {
+        el.classList.toggle('selected', selectedIds.has(msg.id));
+        const uid = adapter.getCurrentUserId();
+        if (!uid || msg.senderId !== uid) return;
+
+        const onDown = (e) => {
+          if (selectedIds.size > 0) {
+            toggleSelect(msg.id);
+            return;
+          }
+          const pt = e.touches ? e.touches[0] : e;
+          clearTimeout(timer);
+          timer = setTimeout(() => showSheet(msg, pt.clientX, pt.clientY), 420);
+        };
+        const onCancel = () => clearTimeout(timer);
+
+        el.addEventListener('pointerdown', onDown);
+        el.addEventListener('pointerup', onCancel);
+        el.addEventListener('pointercancel', onCancel);
+        el.addEventListener('pointerleave', onCancel);
+        el.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          showSheet(msg, e.clientX, e.clientY);
+        });
+      }
+
+      function showSheet(msg, x, y) {
+        activeMsg = msg;
+        const sheet = document.getElementById('rmSheet');
+        sheet.style.display = 'block';
+        const maxX = window.innerWidth - sheet.offsetWidth - 12;
+        const maxY = window.innerHeight - sheet.offsetHeight - 12;
+        sheet.style.left = `${Math.max(12, Math.min(x, maxX))}px`;
+        sheet.style.top = `${Math.max(12, Math.min(y, maxY))}px`;
+      }
+
+      function hideSheet() {
+        document.getElementById('rmSheet').style.display = 'none';
+      }
+
+      function startReply(msg) {
+        editTargetId = null;
+        replyTarget = { id: msg.id, text: msg.text || 'Media xabar', senderId: msg.senderId };
+        document.getElementById('rmReplyLabel').textContent = `Javob: ${replyTarget.text}`;
+        document.getElementById('rmReplyBar').style.display = 'flex';
+      }
+
+      function clearReply() {
+        replyTarget = null;
+        document.getElementById('rmReplyBar').style.display = 'none';
+      }
+
+      function startEdit(msg) {
+        clearReply();
+        editTargetId = msg.id;
+        const input = adapter.getInputEl();
+        input.value = msg.text || '';
+        input.focus();
+      }
+
+      function toggleReaction(msgId, emoji) {
+        const uid = adapter.getCurrentUserId();
+        const list = adapter.getMessages();
+        const msg = list.find((m) => m.id === msgId);
+        if (!msg || msg.senderId !== uid) return;
+        msg.reactions = msg.reactions || {};
+        const arr = msg.reactions[emoji] || [];
+        msg.reactions[emoji] = arr.includes(uid) ? arr.filter((id) => id !== uid) : [...arr, uid];
+        adapter.onSync();
+        adapter.onRender();
+      }
+
+      function toggleSelect(msgId) {
+        if (selectedIds.has(msgId)) selectedIds.delete(msgId);
+        else selectedIds.add(msgId);
+        document.getElementById('rmSelectLabel').textContent = `${selectedIds.size} ta belgilandi`;
+        document.getElementById('rmSelectBar').style.display = selectedIds.size ? 'flex' : 'none';
+        adapter.onRender();
+      }
+
+      function clearSelection() {
+        selectedIds.clear();
+        document.getElementById('rmSelectBar').style.display = 'none';
+        adapter.onRender();
+      }
+
+      function openForward(ids) {
+        forwardIds = ids;
+        const box = document.getElementById('rmForwardList');
+        box.innerHTML = '';
+        Object.values(db.chats).forEach((chat) => {
+          if (!chat.members?.includes(currentUserId)) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'rm-action';
+          btn.textContent = chat.title || chat.id;
+          btn.onclick = () => {
+            adapter.onForward(chat.id, forwardIds);
+            forwardIds = [];
+            clearSelection();
+            closeForward();
+          };
+          box.appendChild(btn);
+        });
+        document.getElementById('rmForwardModal').style.display = 'flex';
+      }
+
+      function closeForward() {
+        document.getElementById('rmForwardModal').style.display = 'none';
+      }
+
+      function handleSend(text, createDraftMessage) {
+        const clean = (text || '').trim();
+        if (!clean) return false;
+        const list = adapter.getMessages();
+        if (editTargetId) {
+          const target = list.find((m) => m.id === editTargetId && m.senderId === currentUserId);
+          if (target) {
+            target.text = clean;
+            target.edited = true;
+          }
+          editTargetId = null;
+          adapter.onSync();
+          adapter.onRender();
+          return true;
+        }
+        createDraftMessage(clean, replyTarget);
+        clearReply();
+        return true;
+      }
+
+      return { init, bindBubble, handleSend };
+    })();
+
+    function ensureDirectChat(peerId) {
+      const chatId = [currentUserId, peerId].sort().join('__');
+      if (!db.chats[chatId]) {
+        const peer = db.users[peerId];
+        db.chats[chatId] = {
+          id: chatId,
+          title: peer?.name || peerId,
+          isGroup: false,
+          members: [currentUserId, peerId],
+          unread: 0,
+          saved: false,
+          messages: []
+        };
+        saveDb();
+      }
+      return chatId;
     }
 
-    function renderAdminPanel() {
-      const cur = getCurrentUser(); if (!isAdminUser(cur)) return;
-      const db = loadDb(), wrap = document.getElementById('adminUsersList'); wrap.innerHTML = '';
-      Object.values(db.users).filter(u=>u.id!=='77777').forEach(u => {
-        const card = document.createElement('div'); card.className='admin-user-card';
-        card.innerHTML=`<div class="admin-user-info"><div class="avatar" id="adm_${u.id}">${initials(u.name)}</div><div class="admin-meta"><div style="font-weight:700;color:var(--txt);">${escapeHtml(u.name)} ${u.premium?'<span class="pill-prem">★ Premium</span>':''} ${u.banned?'<span class="pill-ban">Bloklangan</span>':''}</div><div>ID: <b>${escapeHtml(u.id)}</b> • ${escapeHtml(u.username)} • ${escapeHtml(u.phone||'—')}</div><div>Oxirgi faolligi: <b>${escapeHtml(u.lastActive||'—')}</b></div></div></div><div class="admin-actions"><button class="gold-btn" data-a="prem">${u.premium?'Premium olish':'Premium berish'}</button><button class="danger-btn" data-a="ban">${u.banned?'Blokdan yechish':'Bloklash'}</button><button class="icon-btn" data-a="id">ID o‘zgartirish</button></div>`;
-        renderAvatar(card.querySelector(`#adm_${u.id}`), u);
-        card.querySelector('[data-a="prem"]').onclick=()=>{const d=loadDb();d.users[u.id].premium=!d.users[u.id].premium;saveDb(d);renderAdminPanel();renderChats();};
-        card.querySelector('[data-a="ban"]').onclick=()=>{const d=loadDb();d.users[u.id].banned=!d.users[u.id].banned;saveDb(d);renderAdminPanel();};
-        card.querySelector('[data-a="id"]').onclick=()=>{const n=(prompt('Yangi ID:',u.id)||'').trim();if(!/^\d{3,}$/.test(n)||n===u.id)return;const d=loadDb();if(n==='77777'||d.users[n])return alert('Band.');const t=d.users[u.id];t.id=n;d.users[n]=t;delete d.users[u.id];Object.values(d.users).forEach(o=>{o.contacts?.forEach(c=>{if(c.id===u.id)c.id=n;});if(o.messages?.[u.id]){o.messages[n]=o.messages[u.id];delete o.messages[u.id];}});saveDb(d);renderAdminPanel();renderChats();};
-        wrap.appendChild(card);
+    function renderAll() {
+      if (!currentUserId) return;
+      const me = db.users[currentUserId];
+      document.getElementById('meLabel').textContent = `${me.name} (${me.username})`;
+      document.getElementById('adminFolderBtn').classList.toggle('hidden', !me.isAdmin);
+      renderChatList();
+      renderChatPane();
+    }
+
+    function renderChatList() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const box = document.getElementById('chatList');
+      box.innerHTML = '';
+
+      let chats = Object.values(db.chats).filter((c) => c.members?.includes(currentUserId));
+      if (activeFolder === 'unread') chats = chats.filter((c) => (c.unread || 0) > 0);
+      if (activeFolder === 'saved') chats = chats.filter((c) => c.saved);
+      if (activeFolder === 'contacts') chats = chats.filter((c) => !c.isGroup);
+
+      if (q) {
+        const cleanQ = q.replace(/^@/, '');
+        Object.values(db.users).forEach((u) => {
+          if (u.id === currentUserId) return;
+          if (u.id.toLowerCase().includes(cleanQ) || (u.username || '').toLowerCase().includes(cleanQ) || (u.name || '').toLowerCase().includes(q)) {
+            const cid = [currentUserId, u.id].sort().join('__');
+            if (!chats.some((c) => c.id === cid)) {
+              chats.push({ id: cid, title: `${u.name} (${u.username})`, isGroup: false, _virtualPeer: u.id, messages: [] });
+            }
+          }
+        });
+        Object.values(db.groups).forEach((g) => {
+          if ((g.username || '').toLowerCase().includes(cleanQ) || (g.name || '').toLowerCase().includes(q)) {
+            if (!chats.some((c) => c.id === g.id)) {
+              chats.push({ id: g.id, title: g.name, isGroup: true, _virtualGroup: g.id, messages: [] });
+            }
+          }
+        });
+      }
+
+      if (activeFolder === 'admin' && db.users[currentUserId]?.isAdmin) {
+        const adminRow = document.createElement('div');
+        adminRow.className = 'chat-item';
+        adminRow.innerHTML = `<div class="avatar">🛡️</div><div class="chat-meta"><div class="chat-title">Foydalanuvchilar: ${Object.keys(db.users).length}</div><div class="chat-sub">Guruhlar: ${Object.keys(db.groups).length}</div></div>`;
+        box.appendChild(adminRow);
+      }
+
+      chats.forEach((chat) => {
+        const row = document.createElement('div');
+        row.className = `chat-item ${chat.id === activeChatId ? 'active' : ''}`;
+        const last = chat.messages?.[chat.messages.length - 1];
+        row.innerHTML = `
+          <div class="avatar">${(chat.title || 'RM').slice(0, 2).toUpperCase()}</div>
+          <div class="chat-meta">
+            <div class="chat-title">${chat.title}</div>
+            <div class="chat-sub">${last?.text || (chat.isGroup ? 'Guruh' : 'Yangi chat')}</div>
+          </div>
+        `;
+        row.onclick = () => {
+          if (chat._virtualPeer) activeChatId = ensureDirectChat(chat._virtualPeer);
+          else if (chat._virtualGroup) {
+            const g = db.groups[chat._virtualGroup];
+            if (!g.members.includes(currentUserId)) g.members.push(currentUserId);
+            if (!db.chats[g.id]) db.chats[g.id] = { id: g.id, title: g.name, isGroup: true, members: g.members, messages: [] };
+            activeChatId = g.id;
+            saveDb();
+          } else activeChatId = chat.id;
+          db.chats[activeChatId].unread = 0;
+          saveDb();
+          document.getElementById('sidebar').classList.add('hide-mobile');
+          document.getElementById('chatPane').classList.remove('hide-mobile');
+          renderAll();
+        };
+        box.appendChild(row);
       });
     }
 
-    function markMessagesReadByMe(peerId) { let ch=false; updateCurrentUser((u,d)=>{d.users[peerId]?.messages?.[u.id]?.forEach(m=>{if(m.fromMe&&!m.read){m.read=true;ch=true;}});}); if(ch)emitEvent({type:'read',fromId:currentUserId,toId:peerId}); }
-    function openChat(id, isGroup = false) {
-      activeChatId = id; activeChatIsGroup = isGroup;
-      const db = loadDb();
-      document.getElementById('emptyState').style.display='none'; document.getElementById('adminPanel').classList.remove('active');
-      const pane=document.getElementById('activeChatPane'); pane.style.display='flex';
+    function renderChatPane() {
+      const chat = db.chats[activeChatId];
+      const msgBox = document.getElementById('messages');
+      msgBox.innerHTML = '';
+      if (!chat) {
+        document.getElementById('peerTitle').textContent = 'Chat tanlang';
+        document.getElementById('btnEditGroup').classList.add('hidden');
+        return;
+      }
+      document.getElementById('peerTitle').textContent = chat.title;
+      document.getElementById('peerSub').textContent = chat.isGroup ? `Guruh • ${chat.members.length} a’zo` : 'Shaxsiy chat';
+      document.getElementById('btnEditGroup').classList.toggle('hidden', !chat.isGroup);
 
-      if (isGroup) {
-        const grp = db.groups[id]; if (!grp) return;
-        document.getElementById('peerAvatar').innerHTML = '👥';
-        document.getElementById('peerName').innerHTML = `${escapeHtml(grp.name)}<span class="grp-badge">Guruh</span>`;
-        document.getElementById('peerSub').textContent = `${grp.username ? grp.username + ' • ' : ''}${(grp.members||[]).length} a’zo (profilni bosing)`;
-        document.getElementById('voiceCallBtn').style.display = 'none';
-        document.getElementById('videoCallBtn').style.display = 'none';
+      (chat.messages || []).forEach((m) => {
+        const isMe = m.senderId === currentUserId;
+        const row = document.createElement('div');
+        row.className = `msg-row ${isMe ? 'me' : 'peer'}`;
+
+        const bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+        if (m.replyTo) {
+          const q = document.createElement('div');
+          q.className = 'rm-quote';
+          q.textContent = m.replyTo.text;
+          bubble.appendChild(q);
+        }
+        if (m.forwardedFrom) {
+          const f = document.createElement('div');
+          f.className = 'rm-quote';
+          f.textContent = `Uzatildi: ${m.forwardedFrom}`;
+          bubble.appendChild(f);
+        }
+        const txt = document.createElement('div');
+        txt.textContent = m.text || '';
+        bubble.appendChild(txt);
+
+        if (m.photos?.length) {
+          const media = document.createElement('div');
+          media.className = 'msg-media';
+          m.photos.forEach((src) => {
+            const img = document.createElement('img');
+            img.src = src;
+            media.appendChild(img);
+          });
+          bubble.appendChild(media);
+        }
+
+        if (m.reactions) {
+          const entries = Object.entries(m.reactions).filter(([, ids]) => ids.length);
+          if (entries.length) {
+            const rBox = document.createElement('div');
+            rBox.className = 'rm-reactions';
+            entries.forEach(([em, ids]) => {
+              const s = document.createElement('span');
+              s.textContent = `${em} ${ids.length}`;
+              rBox.appendChild(s);
+            });
+            bubble.appendChild(rBox);
+          }
+        }
+
+        RaqamliMsgTools.bindBubble(bubble, m);
+        row.appendChild(bubble);
+
+        const meta = document.createElement('div');
+        meta.className = 'msg-meta';
+        meta.textContent = `${new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${m.edited ? ' • tahrirlandi' : ''}${isMe ? ' • ✓✓' : ''}`;
+        row.appendChild(meta);
+        msgBox.appendChild(row);
+      });
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    /* Country & Auth setup */
+    const countrySel = document.getElementById('authCountry');
+    COUNTRIES.forEach((c) => {
+      const opt = document.createElement('option');
+      opt.value = c.code;
+      opt.textContent = `${c.name} (${c.dial} — ${c.len} raqam)`;
+      countrySel.appendChild(opt);
+    });
+    function syncDialInputs() {
+      const c = getCountry(countrySel.value);
+      document.getElementById('loginDial').value = c.dial;
+      document.getElementById('regDial').value = c.dial;
+      document.getElementById('loginPhone').placeholder = c.placeholder;
+      document.getElementById('regPhone').placeholder = c.placeholder;
+    }
+    countrySel.onchange = syncDialInputs;
+    syncDialInputs();
+
+    document.getElementById('tabLogin').onclick = () => {
+      document.getElementById('tabLogin').classList.add('active');
+      document.getElementById('tabRegister').classList.remove('active');
+      document.getElementById('loginFields').classList.remove('hidden');
+      document.getElementById('registerFields').classList.add('hidden');
+    };
+    document.getElementById('tabRegister').onclick = () => {
+      document.getElementById('tabRegister').classList.add('active');
+      document.getElementById('tabLogin').classList.remove('active');
+      document.getElementById('registerFields').classList.remove('hidden');
+      document.getElementById('loginFields').classList.add('hidden');
+    };
+    document.getElementById('loginMode').onchange = (e) => {
+      const isPhone = e.target.value === 'phone';
+      document.getElementById('loginIdField').classList.toggle('hidden', isPhone);
+      document.getElementById('loginPhoneField').classList.toggle('hidden', !isPhone);
+    };
+
+    document.getElementById('btnLogin').onclick = () => {
+      const err = document.getElementById('authError');
+      err.textContent = '';
+      const pin = document.getElementById('loginPin').value.trim();
+      const mode = document.getElementById('loginMode').value;
+      const country = getCountry(countrySel.value);
+      let found = null;
+
+      if (mode === 'id') {
+        const id = document.getElementById('loginId').value.trim();
+        found = db.users[id];
       } else {
-        document.getElementById('voiceCallBtn').style.display = 'inline-block';
-        document.getElementById('videoCallBtn').style.display = 'inline-block';
-        const po = db.users[id]; let c = null;
-        updateCurrentUser(u=>{c=u.contacts.find(x=>x.id===id);if(c)c.unread=0;});
-        if (!c) c = { id, name: po?.name || `ID ${id}`, username: po?.username || `@user_${id}` };
-        markMessagesReadByMe(id);
-        renderAvatar(document.getElementById('peerAvatar'), po, c.name);
-        document.getElementById('peerName').innerHTML = `${escapeHtml(c.name)}${po?.premium?'<span class="prem-tag">★</span>':''}`;
-        document.getElementById('peerSub').textContent = `ID: ${c.id} • ${c.username}`;
+        const phone = validatePhone(country, document.getElementById('loginPhone').value);
+        if (!phone) return (err.textContent = `Telefon ${country.len} ta raqam bo‘lishi kerak.`);
+        found = Object.values(db.users).find((u) => u.dial === country.dial && u.phone === phone);
       }
-      if (window.innerWidth<=820){document.getElementById('sidebar').classList.add('hidden-mobile');pane.classList.remove('hidden-mobile');}
-      renderMessages(); renderChats();
+      if (!found || found.pin !== pin) return (err.textContent = 'ID/telefon yoki PIN noto‘g‘ri.');
+      enterSession(found.id);
+    };
+
+    document.getElementById('btnRegister').onclick = () => {
+      const err = document.getElementById('authError');
+      err.textContent = '';
+      const country = getCountry(countrySel.value);
+      const name = document.getElementById('regName').value.trim();
+      const username = normUsername(document.getElementById('regUsername').value);
+      const phone = validatePhone(country, document.getElementById('regPhone').value);
+      const pin = document.getElementById('regPin').value.trim();
+
+      if (!name) return (err.textContent = 'Ism kiriting.');
+      if (!username) return (err.textContent = 'Noyob @username kiriting.');
+      if (isUsernameTaken(username)) return (err.textContent = 'Bu @username allaqachon band.');
+      if (!phone) return (err.textContent = `Telefon ${country.len} ta raqam bo‘lishi kerak.`);
+      if (!/^\d{5}$/.test(pin)) return (err.textContent = 'PIN 5 ta raqam bo‘lishi kerak.');
+
+      let newId;
+      do { newId = String(Math.floor(10000 + Math.random() * 89999)); } while (db.users[newId]);
+      db.users[newId] = {
+        id: newId, name, username, dial: country.dial, phone, pin, lockPin4: pin.slice(0, 4), avatar: '', isAdmin: false
+      };
+      saveDb();
+      enterSession(newId);
+    };
+
+    function enterSession(uid) {
+      currentUserId = uid;
+      localStorage.setItem(SESSION_KEY, uid);
+      document.getElementById('authView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      resetInactivityTimer();
+      renderAll();
     }
 
-    function renderMessages() {
-      const db = loadDb(), box = document.getElementById('messages');
-      if (activeChatIsGroup) {
-        const msgs = db.groups[activeChatId]?.messages || [];
-        box.innerHTML = msgs.map(m => {
-          const isMe = m.senderId === currentUserId;
-          return `<div class="msg ${isMe?'me':''}">${!isMe?`<div class="sender-lbl">${escapeHtml(m.senderName||'A’zo')}</div>`:''}${renderMessageBody(m)}<div class="meta-row"><span>${escapeHtml(m.time)}</span></div></div>`;
-        }).join('');
-        box.scrollTop = box.scrollHeight; return;
-      }
-      const u = db.users[currentUserId], msgs = u?.messages?.[activeChatId] || [];
-      box.innerHTML = msgs.map(m => `<div class="msg ${m.fromMe?'me':''}">${renderMessageBody(m)}<div class="meta-row"><span>${escapeHtml(m.time)}</span>${m.fromMe?`<span class="ticks ${m.read?'read':''}">${m.read?'✓✓':'✓'}</span>`:''}</div></div>`).join('');
-      box.scrollTop = box.scrollHeight;
+    function resetInactivityTimer() {
+      clearTimeout(inactivityTimer);
+      inactivityTimer = setTimeout(() => {
+        if (currentUserId) document.getElementById('lockScreen').style.display = 'flex';
+      }, 5 * 60 * 1000);
     }
+    ['click', 'keydown', 'pointerdown'].forEach((ev) => document.addEventListener(ev, resetInactivityTimer));
 
-    document.getElementById('openPeerProfileBtn').onclick = () => {
+    /* Composer & Attachments */
+    document.getElementById('btnAttach').onclick = () => {
+      const m = document.getElementById('attachMenu');
+      m.style.display = m.style.display === 'flex' ? 'none' : 'flex';
+    };
+    document.querySelectorAll('[data-attach]').forEach((btn) => {
+      btn.onclick = () => {
+        attachType = btn.dataset.attach;
+        if (attachType === 'gps') {
+          navigator.geolocation?.getCurrentPosition((pos) => {
+            appendMessage(`📍 GPS: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`);
+          });
+          return;
+        }
+        if (attachType === 'contact') {
+          const me = db.users[currentUserId];
+          appendMessage(`👤 Kontakt: ${me.name} (${me.username}, ID: ${me.id})`);
+          return;
+        }
+        const picker = document.getElementById('filePicker');
+        picker.accept = attachType === 'photo' ? 'image/*' : attachType === 'video' ? 'video/*' : 'audio/*';
+        picker.click();
+      };
+    });
+
+    document.getElementById('filePicker').onchange = async (e) => {
+      const files = [...e.target.files];
+      if (!files.length) return;
+      if (attachType === 'photo') {
+        const photos = await Promise.all(files.map((f) => new Promise((res) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.readAsDataURL(f);
+        })));
+        appendMessage(`${photos.length} ta rasm`, null, photos);
+      } else {
+        appendMessage(`${attachType.toUpperCase()}: ${files.map((f) => f.name).join(', ')}`);
+      }
+      e.target.value = '';
+    };
+
+    function appendMessage(text, replyTo = null, photos = []) {
       if (!activeChatId) return;
-      if (activeChatIsGroup) { openGroupProfileModal(); return; }
-      const p = loadDb().users[activeChatId]; if (!p) return;
-      peerPhotos=p.photos||[]; peerPhotoIndex=0;
-      document.getElementById('profId').textContent=p.id; document.getElementById('profName').textContent=p.name;
-      document.getElementById('profUsername').textContent=p.username; document.getElementById('profLastActive').textContent=p.lastActive||'—';
-      document.getElementById('profPhone').textContent=p.phone||'—';
-      updatePeerGallery(); document.getElementById('peerProfileModal').classList.add('open');
-    };
-    function updatePeerGallery(){const img=document.getElementById('peerGalleryImg'),empty=document.getElementById('peerGalleryEmpty'),nav=document.getElementById('peerGalleryNav');if(!peerPhotos.length){img.style.display='none';empty.style.display='block';nav.style.display='none';return;}img.src=peerPhotos[peerPhotoIndex];img.style.display='block';empty.style.display='none';nav.style.display=peerPhotos.length>1?'flex':'none';document.getElementById('peerPhotoCounter').textContent=`${peerPhotoIndex+1}/${peerPhotos.length}`;}
-    document.getElementById('prevPhotoBtn').onclick=()=>{peerPhotoIndex=(peerPhotoIndex-1+peerPhotos.length)%peerPhotos.length;updatePeerGallery();};
-    document.getElementById('nextPhotoBtn').onclick=()=>{peerPhotoIndex=(peerPhotoIndex+1)%peerPhotos.length;updatePeerGallery();};
+      const chat = db.chats[activeChatId];
+      chat.messages = chat.messages || [];
+      chat.messages.push({
+        id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        senderId: currentUserId,
+        text,
+        replyTo,
+        photos,
+        ts: Date.now()
+      });
+      saveDb();
+      renderAll();
+    }
 
-    function renderMyPhotos(){const u=getCurrentUser(),g=document.getElementById('myPhotoGrid');g.innerHTML='';(u?.photos||[]).forEach((s,i)=>{const d=document.createElement('div');d.className='photo-thumb';d.innerHTML=`<img src="${s}" alt=""><button type="button">×</button>`;d.querySelector('button').onclick=()=>{updateCurrentUser(x=>x.photos.splice(i,1));renderMyPhotos();renderAvatar(document.getElementById('myAvatar'),getCurrentUser());};g.appendChild(d);});}
-    document.getElementById('photoFileInput').onchange=(e)=>{Array.from(e.target.files||[]).forEach(f=>readFileDataUrl(f,src=>{updateCurrentUser(u=>{u.photos=u.photos||[];u.photos.unshift(src);});renderMyPhotos();renderAvatar(document.getElementById('myAvatar'),getCurrentUser());}));e.target.value='';};
-    document.getElementById('openSettingsBtn').onclick=()=>{const u=getCurrentUser();if(!u)return;document.getElementById('setErr').style.display='none';document.getElementById('setId').value=u.id;document.getElementById('setName').value=u.name;document.getElementById('setUsername').value=u.username;document.getElementById('setNewPin').value='';document.getElementById('setLockPin').value=u.lockPin||'';const p=parseStoredPhone(u.phone||'');document.getElementById('setCountrySelect').value=p.country.code;bindDigitsOnly(document.getElementById('setPhoneLocal'),p.country);document.getElementById('setPhoneLocal').value=p.local;renderMyPhotos();document.getElementById('settingsModal').classList.add('open');};
-    document.getElementById('removeLockPinBtn').onclick=()=>{updateCurrentUser(u=>u.lockPin='');document.getElementById('setLockPin').value='';document.getElementById('lockAppBtn').style.display='none';clearTimeout(inactivityTimer);};
-    document.getElementById('saveSettingsBtn').onclick=async()=>{
-      const err=document.getElementById('setErr'); err.style.display='none';
-      const name=document.getElementById('setName').value.trim()||'User';
-      const uname=normalizeUsername(document.getElementById('setUsername').value.trim());
-      if(!/^@[a-z0-9_]{3,24}$/.test(uname)){err.textContent='@username 3–24 belgi (a-z, 0-9, _) bo‘lsin.';err.style.display='block';return;}
-      const db=loadDb();
-      if(isUsernameTaken(db, uname, { excludeUserId: currentUserId })){err.textContent='Bu @username allaqachon band.';err.style.display='block';return;}
-      const sc=getCountry(document.getElementById('setCountrySelect').value),lp=document.getElementById('setPhoneLocal').value.replace(/\D/g,'');let fullPhone='';if(lp){if(lp.length!==sc.len)return alert(`${sc.len} raqam kiriting.`);fullPhone=`${sc.dial}${lp}`;}
-      const np=document.getElementById('setNewPin').value.trim();if(np&&!/^\d{5}$/.test(np))return alert('5 xonali PIN kiriting.');
-      const lk=document.getElementById('setLockPin').value.trim();if(lk&&!/^\d{4}$/.test(lk))return alert('4 xonali parol kiriting.');
-      const u=getCurrentUser(),nh=np?await sha256(`${u.id}:${np}`):null;
-      updateCurrentUser(x=>{x.name=name;x.username=uname;x.phone=fullPhone;if(nh)x.pinHash=nh;x.lockPin=lk;});
-      document.getElementById('settingsModal').classList.remove('open');enterApp();
+    document.getElementById('composer').onsubmit = (e) => {
+      e.preventDefault();
+      const input = document.getElementById('msgInput');
+      RaqamliMsgTools.handleSend(input.value, (clean, replyTo) => appendMessage(clean, replyTo));
+      input.value = '';
     };
 
-    document.getElementById('openAddContactBtn').onclick=()=>{['contactLookup','contactLabel'].forEach(id=>document.getElementById(id).value='');document.getElementById('contactErr').style.display='none';document.getElementById('contactModal').classList.add('open');};
-    document.getElementById('saveContactBtn').onclick=()=>{const raw=document.getElementById('contactLookup').value.trim(),err=document.getElementById('contactErr');if(!raw)return;const db=loadDb(),f=findUserByLookup(db,raw);if(!f){err.textContent='Mavjud emas.';err.style.display='block';return;}if(f.id===currentUserId){err.textContent='O‘zingizni qo‘sha olmaysiz.';err.style.display='block';return;}const lbl=document.getElementById('contactLabel').value.trim()||f.name;updateCurrentUser(u=>{if(!u.contacts.some(x=>x.id===f.id))u.contacts.unshift({id:f.id,username:f.username,name:lbl,unread:0,saved:false});});document.getElementById('contactModal').classList.remove('open');renderChats();openChat(f.id,false);};
-    document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).classList.remove('open'));
-    document.querySelectorAll('#filtersBar .chip').forEach(ch=>ch.onclick=()=>{document.querySelectorAll('#filtersBar .chip').forEach(x=>x.classList.remove('active'));ch.classList.add('active');activeFilter=ch.dataset.filter;if(activeFilter==='admin'){activeChatId=null;activeChatIsGroup=false;document.getElementById('emptyState').style.display='none';document.getElementById('activeChatPane').style.display='none';document.getElementById('adminPanel').classList.add('active');renderAdminPanel();}else{document.getElementById('adminPanel').classList.remove('active');if(!activeChatId)document.getElementById('emptyState').style.display='grid';renderChats();}});
-    document.getElementById('refreshAdminBtn').onclick=renderAdminPanel; document.getElementById('searchInput').oninput=renderChats;
-    document.getElementById('backBtn').onclick=()=>{document.getElementById('sidebar').classList.remove('hidden-mobile');document.getElementById('mainPane').classList.add('hidden-mobile');};
+    /* Groups & Settings */
+    document.getElementById('btnNewGroup').onclick = () => {
+      editingGroupId = null;
+      document.getElementById('groupModalTitle').textContent = 'Yangi guruh';
+      document.getElementById('grpName').value = '';
+      document.getElementById('grpUsername').value = '';
+      document.getElementById('grpMembers').value = currentUserId;
+      document.getElementById('groupModal').style.display = 'flex';
+    };
+    document.getElementById('btnEditGroup').onclick = () => {
+      const chat = db.chats[activeChatId];
+      if (!chat?.isGroup) return;
+      editingGroupId = chat.id;
+      const g = db.groups[chat.id] || {};
+      document.getElementById('groupModalTitle').textContent = 'Guruhni tahrirlash';
+      document.getElementById('grpName').value = chat.title;
+      document.getElementById('grpUsername').value = g.username || '';
+      document.getElementById('grpMembers').value = (chat.members || []).join(', ');
+      document.getElementById('groupModal').style.display = 'flex';
+    };
+    document.getElementById('closeGroupModal').onclick = () => (document.getElementById('groupModal').style.display = 'none');
+    document.getElementById('saveGroupBtn').onclick = () => {
+      const name = document.getElementById('grpName').value.trim();
+      const username = normUsername(document.getElementById('grpUsername').value);
+      const members = [...new Set([currentUserId, ...document.getElementById('grpMembers').value.split(',').map((s) => s.trim()).filter(Boolean)])];
+      if (!name || !username) return;
+      if (isUsernameTaken(username, 'group', editingGroupId)) return alert('Bu @username band.');
+      const gid = editingGroupId || 'grp_' + Date.now();
+      db.groups[gid] = { id: gid, name, username, members };
+      db.chats[gid] = { ...(db.chats[gid] || { messages: [] }), id: gid, title: name, isGroup: true, members };
+      activeChatId = gid;
+      saveDb();
+      document.getElementById('groupModal').style.display = 'none';
+      renderAll();
+    };
 
-    async function startCall(withVideo,isAns=false){const u=getCurrentUser(),c=u?.contacts?.find(x=>x.id===activeChatId);if(!c)return;if(!isAns)emitEvent({type:'call',fromId:u.id,fromName:u.name,fromUsername:u.username,toId:c.id,withVideo});document.getElementById('callTitle').textContent=`${withVideo?'Video':'Ovozli'} qo‘ng‘iroq — ${c.name}`;document.getElementById('remoteLabel').textContent=`${c.name} (${c.username})`;document.getElementById('callModal').classList.add('open');micMuted=false;camOff=!withVideo;try{callStream=await navigator.mediaDevices.getUserMedia({audio:true,video:withVideo});const lv=document.getElementById('localVideo');lv.srcObject=callStream;lv.style.display=withVideo?'block':'none';document.getElementById('localAudioLabel').style.display=withVideo?'none':'block';document.getElementById('callStatus').textContent='Aloqada';}catch{document.getElementById('callStatus').textContent='Simulyatsiya';}}
-    function stopCall(){callStream?.getTracks().forEach(t=>t.stop());callStream=null;document.getElementById('localVideo').srcObject=null;document.getElementById('callModal').classList.remove('open');}
-    document.getElementById('voiceCallBtn').onclick=()=>startCall(false); document.getElementById('videoCallBtn').onclick=()=>startCall(true); document.getElementById('hangupBtn').onclick=stopCall;
-    document.getElementById('toggleMuteBtn').onclick=()=>{micMuted=!micMuted;callStream?.getAudioTracks().forEach(t=>t.enabled=!micMuted);document.getElementById('toggleMuteBtn').textContent=micMuted?'🔇 Mikrofon o‘chiq':'🎙 Mikrofon yoqilgan';};
-    document.getElementById('toggleCamBtn').onclick=()=>{camOff=!camOff;const lv=document.getElementById('localVideo');callStream?.getVideoTracks().forEach(t=>t.enabled=!camOff);lv.style.display=camOff?'none':'block';document.getElementById('toggleCamBtn').textContent=camOff?'📷 Kamera o‘chiq':'📷 Kamera yoqilgan';};
+    document.getElementById('btnSettings').onclick = () => {
+      const me = db.users[currentUserId];
+      document.getElementById('setName').value = me.name;
+      document.getElementById('setUsername').value = me.username;
+      document.getElementById('setAvatar').value = me.avatar || '';
+      document.getElementById('setPin4').value = me.lockPin4 || '';
+      document.getElementById('settingsModal').style.display = 'flex';
+    };
+    document.getElementById('closeSettingsModal').onclick = () => (document.getElementById('settingsModal').style.display = 'none');
+    document.getElementById('saveSettingsBtn').onclick = () => {
+      const me = db.users[currentUserId];
+      const name = document.getElementById('setName').value.trim();
+      const username = normUsername(document.getElementById('setUsername').value);
+      if (!name || !username) return;
+      if (isUsernameTaken(username, 'user', currentUserId)) return alert('Bu @username band.');
+      me.name = name;
+      me.username = username;
+      me.avatar = document.getElementById('setAvatar').value.trim();
+      const pin4 = document.getElementById('setPin4').value.trim();
+      if (/^\d{4}$/.test(pin4)) me.lockPin4 = pin4;
+      saveDb();
+      document.getElementById('settingsModal').style.display = 'none';
+      renderAll();
+    };
+    document.getElementById('lockNowBtn').onclick = () => {
+      document.getElementById('settingsModal').style.display = 'none';
+      document.getElementById('lockScreen').style.display = 'flex';
+    };
+    document.getElementById('unlockBtn').onclick = () => {
+      const me = db.users[currentUserId];
+      if (document.getElementById('unlockPinInput').value.trim() === (me.lockPin4 || me.pin.slice(0, 4))) {
+        document.getElementById('unlockPinInput').value = '';
+        document.getElementById('unlockErr').textContent = '';
+        document.getElementById('lockScreen').style.display = 'none';
+      } else {
+        document.getElementById('unlockErr').textContent = 'PIN noto‘g‘ri.';
+      }
+    };
+    document.getElementById('logoutBtn').onclick = () => {
+      localStorage.removeItem(SESSION_KEY);
+      location.reload();
+    };
 
-    (async function init(){populateCountrySelects();await ensureAdminAccount();await initCloudSync();const s=localStorage.getItem(SESSION_KEY);if(s&&loadDb().users[s]){currentUserId=s;enterApp();if(getCurrentUser()?.lockPin)lockApp();}})();
+    document.getElementById('btnBack').onclick = () => {
+      document.getElementById('sidebar').classList.remove('hide-mobile');
+      document.getElementById('chatPane').classList.add('hide-mobile');
+    };
+    document.getElementById('btnSaveChat').onclick = () => {
+      if (!activeChatId) return;
+      db.chats[activeChatId].saved = !db.chats[activeChatId].saved;
+      saveDb();
+      renderChatList();
+    };
+    document.getElementById('searchInput').oninput = renderChatList;
+    document.querySelectorAll('.folder-btn').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.folder-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFolder = btn.dataset.folder;
+        renderChatList();
+      };
+    });
+
+    RaqamliMsgTools.init({
+      getCurrentUserId: () => currentUserId,
+      getMessages: () => db.chats[activeChatId]?.messages || [],
+      getInputEl: () => document.getElementById('msgInput'),
+      onSync: () => saveDb(),
+      onRender: () => renderChatPane(),
+      onForward: (targetChatId, ids) => {
+        const src = db.chats[activeChatId]?.messages || [];
+        const target = db.chats[targetChatId];
+        if (!target) return;
+        const senderName = db.users[currentUserId]?.name || currentUserId;
+        src.filter((m) => ids.includes(m.id)).forEach((m) => {
+          target.messages.push({
+            ...m,
+            id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            senderId: currentUserId,
+            forwardedFrom: senderName,
+            reactions: {},
+            ts: Date.now()
+          });
+        });
+        saveDb();
+        renderAll();
+      }
+    });
+
+    initCloud();
+    const savedSession = localStorage.getItem(SESSION_KEY);
+    if (savedSession && db.users[savedSession]) enterSession(savedSession);
   </script>
 </body>
 </html>
