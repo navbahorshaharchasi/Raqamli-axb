@@ -213,7 +213,7 @@
   </style>
 </head>
 <body>
-  <!-- AUTH -->
+  <!-- AUTH (Har doim birinchi ochiladi) -->
   <div id="authView" class="auth-wrap">
     <div class="auth-card">
       <div class="auth-brand">
@@ -411,9 +411,9 @@
   </div>
 
   <script type="module">
-    const DB_KEY = 'raqamli_messenjer_db_v13';
-    const SESSION_KEY = 'raqamli_messenjer_session_v13';
-    const EVENT_KEY = 'raqamli_messenjer_event_v13';
+    const DB_KEY = 'raqamli_messenjer_db_v14';
+    const SESSION_KEY = 'raqamli_messenjer_session_v14';
+    const EVENT_KEY = 'raqamli_messenjer_event_v14';
     const ROOM_ID = 'global_v1';
 
     const COUNTRIES = [
@@ -759,6 +759,7 @@
     function renderAll() {
       if (!currentUserId) return;
       const me = db.users[currentUserId];
+      if (!me) return;
       document.getElementById('meLabel').textContent = `${me.name} (${me.username})`;
       document.getElementById('adminFolderBtn').classList.toggle('hidden', !me.isAdmin);
       renderChatList();
@@ -1192,8 +1193,9 @@
     });
 
     initCloud();
-    const savedSession = localStorage.getItem(SESSION_KEY);
-    if (savedSession && db.users[savedSession]) enterSession(savedSession);
+    // Sahifa har doim Kirish / Yangi ID oynasidan boshlanadi
+    document.getElementById('authView').classList.remove('hidden');
+    document.getElementById('appView').classList.add('hidden');
   </script>
 </body>
 </html>
