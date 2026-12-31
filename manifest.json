@@ -1,6 +1,6 @@
 {
-  "name": "Raqamli messenjer",
-  "short_name": "Raqamli",
+  "name": "Rylox_chat",
+  "short_name": "Chat",
   "description": "Raqamli messenjer PWA",
   "start_url": "./",
   "scope": "./",
